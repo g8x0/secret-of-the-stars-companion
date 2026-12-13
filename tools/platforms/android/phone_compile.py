@@ -152,7 +152,7 @@ def export_recipe(args) -> None:
     for path in (project / "src").iterdir():
         if path.is_file() and header(path):
             register(path, f"src/game/src/{path.name}")
-    register_tree(project / "third_party/companion_achievements", "src/game/third_party/companion_achievements", header)
+    register_tree(project / "src/retroachievements", "src/game/src/retroachievements", header)
     register(project / "platforms/android_host_compat.h", "src/game/platforms/android_host_compat.h")
     register_tree(sdl, "src/sdl", header)
     for source, _, destination in roots[-2:]:

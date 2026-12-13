@@ -1,7 +1,7 @@
 {
   "snapshot_date": "2026-12-01",
   "native_version": "0.5.14",
-  "companion_version": "0.3.9",
+  "companion_version": "0.3.10",
   "runtime_repository": "https://github.com/RetroPortingToolKit/snesrecomp",
   "runtime_commit": "7931b53c4968d9cf3fffeabf3e7f5f21d2ecf3a0",
   "runtime_patch_sha256": "526f7d87b5cf736ce8b57da9db5f4435cce8d33ed1686a587a6a02ca66d73318",
@@ -15,8 +15,7 @@
     "color-lut/LICENSE-MIT.txt": "0c05b316b25f93fe8a869d5c16619bb84b2fab6b8b3488356f2cfb9441cd97a8",
     "color-lut/LICENSE-POLYFORM-NONCOMMERCIAL-1.0.0.txt": "540ade389a94d810b7dd63ceaaf429c274ded672cc2bf17781e2cc9bc59efb6f",
     "color-lut/README.md": "3528d1637feae2e8773d637ed04a11067d4a5b2226fd5b34742432cdd1908855",
-    "COMPANION-ACHIEVEMENTS-MIT.txt": "82b02f59ce281ca7507fe08b4148cbb4c8ec6d0c6acaff5987f2af68efd71dec",
-    "CJSON-MIT.txt": "ca7ea72cf3674a70394b1f377e85dc402a2dfae37385f14da6ccba4296849f9b"
+    "RCHEEVOS-MIT.txt": "8bad4beaf79d4374be2e5629917e3e16c53774ebb5bf5953d32e077ee007cef6"
   },
   "limits": "Authored source snapshot only. ROM, generated game bodies, extracted assets and private qualification data are excluded.",
   "host_navigation_patch_sha256": "91fea10b53d3eca67364eceebfb802a2c1c79432ff7424d02c5f8755438dc028",
@@ -276,7 +275,7 @@
   "task_collection494_handoff_sha256": "16e752e4cc45165813d2fa5904c7c5f3bc8fcdf3031c4f4686c81ec1f06080e5",
   "whole_expansion497_handoff_sha256": "3e783976fedbe7451139ba1e7a3d8cfc1b643f8d9dd8e643710bed1daf826374",
   "source_stage": 140,
-  "public_helper_sha256": "5faba2399eca8d52af1dac791503d185b65b35ead26a74a9ac394eddbd99bc5e",
+  "public_helper_sha256": "e7ca5b0a50ccc0fce4a3cb9560a6588bc996d2afd9d37e3a73320fb1194c6d80",
   "ordered_runtime_patch_count": 98,
   "runtime_extension_count": 67,
   "native_poll_service506_sha256": "c0497f7b39f25503a595af3fc2f720909a89963d569ee84ef25592f5513b3be6",
@@ -734,7 +733,7 @@
   "architectural_native_scope": "Architectural native-block dispatcher/compiler ABI plus original title install hook. Four declared runtime files; two new source files have explicit absent predecessors. Original interpreter816, old condition registries, legacy generated51 code, source-CFG/cache formats, physical bus/stack/timing ownership/refusals and serialized/five-file execution ABI remain unchanged. Source key/generation counts do not qualify execution or whole-game completion.",
   "architectural_native_keys_sha256": "5ae32a17ae9547644c29a1ae4ac61f342b70711f4d2b5630480107b4a61ef663",
   "architectural_native_key_count": 119538,
-  "authored_input_count": 85,
+  "authored_input_count": 144,
   "architectural_native_width_invariant_scope": "Additional conditional E0M/Xclasses only when exactopcode/mnemonic/length/bytes preserveauthoritativeinstructionboundary. Same23193PCs/noaliases/noinferredcallerflags,7498different-boundaryclassesrefused;3provenresetE1unchanged. Firstcandidate78parityPASSbutzeroexecutionbecauseoldgatesconsumedexistingclasses; strictfirstmiss01D80CM0X1JMPprovesbroadsupplementneed.",
   "architectural_native_width_evidence_sha256": "930b176dc8793102d2669fa9ad09eff530f071659dbbcb62f55b14a1c8a778ca",
   "architectural_native_source_PC_count": 32090,
@@ -761,19 +760,12 @@
     "tool_sha256": "8019745d95d299f129737b8fe7fe9527802548137f929d5e089c50db014c10c6",
     "icon_only_baseline_native_input_count": 70
   },
-  "local_achievements": {
-    "count": 16,
-    "system": "CompanionAchievements0.1.0 offline; unchanged MIT core and cJSON with notices",
-    "scope": "Host-only original-event/transition tracking, external asynchronous progress, restored-state baseline, diagnostics disabled; no serializedgueststate/ABI additions",
-    "catalog_sha256": "b47cf298ca25bcb64e386b7e48693ae48a3684b5012b86d349e745bfdf0970d6",
-    "old_native_state_abi": "a852efdd826b5c79ad88ae5f3539faf1a9490aaab2d819f55f28a87ad08b3a9b",
-    "qualification": "Exact installed112d/Companion0.3.8 bounded achievement/input/storage/rendering/audio qualification PASS November13; immutable first compiled receipts remain compiled_unqualified. No whole-game AOT claim.",
-    "qualified_native_executable_sha256": "9542e41367c6751802062064ff50d9262305d37dbb3e75cbf145623fb1bba3a1",
-    "qualified_gui_executable_sha256": "1c17c39c16f8949bf5349f6b3e356b5b448761bb468e41026c3a1e8cff9b9548",
-    "native_first_compiled_receipt_sha256": "81e20e6a9fa9286a460f1d05ed6cee6676fe175e06e4960c8e62b27c957a0874",
-    "gui_first_compiled_receipt_sha256": "faf517fa3638c128554b559a727635fbf94796b7fe63ed35b256b8be9de3abf1",
-    "installed_runtime_patch_count": 98,
-    "public_helper_runtime_patch_count": 99
+  "retroachievements": {
+    "set": "Tecmo Secret of the Stars, RetroAchievements game 1250 (USA ROM MD5 d26babb046182e3a564fb1bdddce7e42)",
+    "mode": "Casual only, per the RetroAchievements recomp/decomp policy of December 6, 2026; no Hardcore requests",
+    "client": "rcheevos 12.5.0 (f87c0de9, MIT) with the snes_ra/ra_http glue from the owner's snesrecomp fork commit 702562e2, vendored under native/foundation",
+    "user_agent": "SecretOfTheStarsCompanion/<version> (<OS>) plus the rcheevos clause",
+    "replaces": "The offline CompanionAchievements 0.1.0 local achievements, removed with their cJSON dependency"
   },
   "current_runtime_extension_count": 70,
   "parent_writer_final_source_pin_patch_sha256": "14de3cdbf1f7a7842296f6a3866483febb0ff163079d072e3a5af443db04af3c",

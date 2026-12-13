@@ -85,6 +85,6 @@ extracted from it. Every developer/player supplies their own original input.
 
 Corrections to attribution are welcome through a focused issue or pull request.
 
-## Offline achievements and icons
+## RetroAchievements and icons
 
-The local achievement system adapts the CompanionAchievements core used by Lagoon, with a Secret of the Stars adapter and source-derived milestone catalog. The unchanged core and cJSON retain their MIT notices and file provenance in `native/foundation/third_party/companion_achievements`. No RetroAchievements service or account is used. The game and Companion icons are original authored vector designs; no game art was extracted for them.
+Achievements come from the official [Tecmo Secret of the Stars set on RetroAchievements](https://retroachievements.org/game/1250), made by the RetroAchievements community, in Casual mode. The client is [rcheevos](https://github.com/RetroAchievements/rcheevos) 12.5.0 (MIT, unchanged in `native/foundation/third_party/rcheevos`) with the `snes_ra`/`ra_http` glue ported from Illusion of Gaia Companion through the maintainer's snesrecomp fork. The earlier offline CompanionAchievements system and its cJSON copy were removed. The game and Companion icons are original authored vector designs; no game art was extracted for them.

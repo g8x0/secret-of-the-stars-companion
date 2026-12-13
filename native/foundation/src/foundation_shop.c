@@ -66,6 +66,8 @@ static void BeforePriceReturn(CpuState *cpu, uint32_t pc) {
         return;
     }
 }
+int FoundationShopDiscountEnabled(void) { return enabled; }
+
 void FoundationShopInit(void) {
     if (initialized) return;
     initialized = 1;

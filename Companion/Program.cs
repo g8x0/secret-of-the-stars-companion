@@ -122,7 +122,7 @@ internal static class Program
                 form.StartPosition = FormStartPosition.Manual;
                 form.Location = new(-30000, -30000);
                 form.ShowInTaskbar = false;
-                var pages = new Queue<string>(["play", "setup", "display", "audio", "controls", "hotkeys", "enhancements", "saves"]);
+                var pages = new Queue<string>(["play", "setup", "display", "audio", "controls", "hotkeys", "enhancements", "achievements", "saves"]);
                 using var timer = new System.Windows.Forms.Timer { Interval = 250 };
                 timer.Tick += (_, _) =>
                 {

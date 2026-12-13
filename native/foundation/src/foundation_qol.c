@@ -2,7 +2,6 @@
  * ordinary player-walk operands. No global RAM-gain watcher, coordinate jump,
  * scheduler overclock or changed NPC/cutscene/music clock. */
 #include "foundation_qol.h"
-#include "sots_achievements.h"
 #include "foundation_shop.h"
 #include "foundation_hotkeys.h"
 #include "common_rtl.h"
@@ -94,7 +93,6 @@ static void BeforeVictory(CpuState *cpu, uint32_t pc) {
      * its preceding policy; no unsaved one-shot/reward latch is required. */
     int qualified = g_ram[0x20] == 5 && cpu->D == 0x0d00 && !cpu->DB &&
         cpu->m_flag && cpu->x_flag && cpu->S >= 0x1d00 && cpu->S < 0x1dba;
-    if(qualified) SotsAchievements_NotifyVictory();
     unsigned original_xp = Word(cpu->D+0x21), original_gold = Word(cpu->D+0x1f);
     unsigned scaled_xp = qualified ? FoundationQolScaleReward(original_xp,xp_percent) : original_xp;
     unsigned scaled_gold = qualified ? FoundationQolScaleReward(original_gold,gold_percent) : original_gold;
@@ -149,7 +147,6 @@ static void BeforeCoherentWalkVectors(CpuState *cpu, uint32_t pc) {
         WalkVector(axis ? 0x462 : 0x45f) == primary / (int32_t)divisor &&
         !WalkVector(axis ? 0x45f : 0x462);
     if (!qualified) return;
-    SotsAchievements_NotifyWalk();
     /* A lock/current can appear after a boosted frame. Coherent ordinary
      * vectors must first return to their original unit value; declining boost
      * must not leave yesterday's larger vector in the original consumer. */
@@ -243,6 +240,16 @@ static unsigned Environment(const char *name, unsigned value, unsigned maximum) 
     if (!text || !*text) return value;
     unsigned long parsed = strtoul(text, &end, 10);
     return *end || parsed > maximum || parsed < 100 ? 100 : (unsigned)parsed;
+}
+
+/* RetroAchievements: the reward and encounter options change what the game
+ * itself does, so the official set's conditions no longer measure play. */
+const char *FoundationQolAchievementBlock(void) {
+    if (xp_percent != 100 || gold_percent != 100)
+        return "XP or gold multiplier is not 1x";
+    if (encounter_percent != 100)
+        return "random encounter rate is not 100%";
+    return NULL;
 }
 
 void FoundationQolInit(void) {

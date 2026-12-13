@@ -1736,8 +1736,8 @@ def snapshot_authored(source,project):
     reject_links(source.absolute());reject_links(project.absolute())
     path=source/'authored-files.json';reject_links(path)
     manifest=json.loads(path.read_text());actual={}
-    if not isinstance(manifest,dict) or len(manifest)!=85 or 'platforms/android_host_compat.h' not in manifest or 'platforms/application.cmake' not in manifest or REVIEWED_ROOTS_INPUT not in manifest or 'src/foundation_guide_data.h' not in manifest or 'src/foundation_current_data.h' not in manifest:
-        raise ValueError('Expected85 authored inputs including original guide/advice and the five declared architectural backend inputs; preserve source')
+    if not isinstance(manifest,dict) or len(manifest)!=144 or 'src/retroachievements/snes_ra.c' not in manifest or 'third_party/rcheevos/LICENSE' not in manifest or 'platforms/android_host_compat.h' not in manifest or 'platforms/application.cmake' not in manifest or REVIEWED_ROOTS_INPUT not in manifest or 'src/foundation_guide_data.h' not in manifest or 'src/foundation_current_data.h' not in manifest:
+        raise ValueError('Expected144 authored inputs including original guide/advice, the RetroAchievements client and vendored rcheevos and the five declared architectural backend inputs; preserve source')
     for name,expected in manifest.items():
         if not isinstance(name,str) or Path(name).is_absolute() or '..' in Path(name).parts:
             raise ValueError('Authored input escapes snapshot')
@@ -2128,6 +2128,10 @@ def finalize_compilation(context):
       '-DSNESRECOMP_SDL_BACKEND=SDL3','-DSNESRECOMP_ENABLE_NET=OFF']
     cmake.append('-DSOTS_ARCH_NATIVE_SOURCE='+architectural_native_generation['output'])
     if args.sdl3_dir:cmake.append('-DSDL3_DIR='+str(args.sdl3_dir.resolve(strict=True)))
+    # Opt-in ThinLTO (the snesrecomp fork's SNESRECOMP_LTO approach): Clang's GNU driver
+    # with ld.lld. Optimisation only; sources, generation and guards are unchanged.
+    if args.thin_lto:cmake+=['-DCMAKE_C_FLAGS=-flto=thin','-DCMAKE_CXX_FLAGS=-flto=thin',
+      '-DCMAKE_EXE_LINKER_FLAGS=-flto=thin -fuse-ld=lld','-DCMAKE_SHARED_LINKER_FLAGS=-flto=thin -fuse-ld=lld']
     for name,cmd in [('configure',cmake),('build',[args.cmake,'--build',out/'build','-j'+str(args.jobs)])]:
         print(name.capitalize()+'...',flush=True)
         with (out/(name+'.log')).open('w',encoding='utf-8') as log:
@@ -2239,7 +2243,7 @@ def finalize_compilation(context):
       'runtime_accumulator_patch_sha256':sha(accumulator_patch),'runtime_accumulator_emitter_sha256':ACCUMULATOR_EMITTER_SHA256,'runtime_accumulator_source_review':{'offline_unit_report_sha256':ACCUMULATOR_UNIT_SHA256,'scope':'Pinned reviewed offline instruction/source proof; public Setup does not consume private fixtures or infer actual-artifact gameplay qualification.'},
       'runtime_accumulator_source_lineage':accumulator_lineage,
       'runtime_accumulator_patch_scope':'Exact one-byte ASL/LSR/ROL/ROR accumulator admission through existing faithful bodies. MemoryRMW/INC/DEC/refusals and original buses/timing/ABI remain.',
-      'version':(project/'VERSION').read_text().strip(),'rom_sha256':expected,'rom_copied':False,
+      'version':(project/'VERSION').read_text().strip(),'thin_lto':bool(args.thin_lto),'rom_sha256':expected,'rom_copied':False,
       'authored_inputs':actual,'matches_authored_snapshot':actual==manifest,
       'runtime_pin':RUNTIME_PIN,'runtime_patch_sha256':sha(patch),
       'runtime_extensions':runtime_extension_records(),
@@ -2366,6 +2370,7 @@ def main():
     p.add_argument('--sdl3-dir',type=Path,help='Optional existing SDL3 CMake package; otherwise upstream fetches SDL3')
     p.add_argument('--cmake',default='cmake');p.add_argument('--cc',default='clang');p.add_argument('--cxx',default='clang++')
     p.add_argument('--ninja',default='ninja');p.add_argument('--jobs',type=int,default=8)
+    p.add_argument('--thin-lto',action='store_true',help='Opt-in ThinLTO (Clang + ld.lld); recorded in the receipt')
     p.add_argument('--output-dir',type=Path,help='Optional new build directory; refuses an existing path. Default: local/source-builds/timestamp.')
     args=p.parse_args()
     validate_seed_preparation_mode(args)

@@ -45,11 +45,11 @@ public sealed partial class MainForm : Form
         Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         Text="Secret of the Stars Companion";ClientSize=new Size(1120,760);MinimumSize=new Size(950,730);
         StartPosition=FormStartPosition.CenterScreen;BackColor=Theme.Canvas;ForeColor=Theme.Ink;Font=Theme.Body();AutoScaleMode=AutoScaleMode.Dpi;
-        BuildShell();BuildPlay();BuildSetup();BuildDisplay();BuildAudio();BuildControls();BuildHotkeys();BuildEnhancements();BuildAchievements();BuildSaves();
+        BuildShell();BuildPlay();BuildSetup();BuildDisplay();BuildAudio();BuildControls();BuildHotkeys();BuildEnhancements();BuildRetroAchievements();BuildSaves();
         apply.Click+=(_,_)=>ApplySettings();revert.Click+=(_,_)=>RevertSettings();play.Click+=(_,_)=>Launch(LaunchMode.Play);original.Click+=(_,_)=>Launch(LaunchMode.OriginalView);
         resume.Click+=(_,_)=>Launch(LaunchMode.Resume);wide.Click+=(_,_)=>Launch(LaunchMode.WidescreenPreview);hd.Click+=(_,_)=>Launch(LaunchMode.HdMenuPreview);
         refresh.Click+=(_,_)=>ReloadProfile();checkpoints.SelectedIndexChanged+=(_,_)=>{UpdateSaveHint();UpdateEnabled();};
-        timer.Tick+=(_,_)=>{UpdateEnabled();if(pages.TryGetValue("achievements",out var achievementPage)&&achievementPage.Visible)RefreshAchievements();};FormClosed+=(_,_)=>{timer.Stop();timer.Dispose();launcher?.Dispose();};
+        timer.Tick+=(_,_)=>{UpdateEnabled();if(pages.TryGetValue("achievements",out var achievementPage)&&achievementPage.Visible)RefreshRetroAchievements();};FormClosed+=(_,_)=>{timer.Stop();timer.Dispose();launcher?.Dispose();};
         ReloadProfile();ShowPage(PublicSetupService.GetSelectionProblem(this.root)!=null?"setup":"play");timer.Start();
     }
 

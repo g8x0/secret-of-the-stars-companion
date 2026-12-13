@@ -50,10 +50,6 @@ sots_add_application(SecretOfTheStarsSNESRecomp
     src/foundation_scale2x.c
     src/foundation_rules.c
     src/foundation_qol.c
-    src/sots_achievements.c
-    src/foundation_achievements_ui.c
-    third_party/companion_achievements/companion_achievements.c
-    third_party/companion_achievements/cjson/cJSON.c
     src/foundation_shop.c
     src/foundation_hotkeys.c
     src/foundation_menu.c
@@ -111,8 +107,7 @@ target_include_directories(SecretOfTheStarsSNESRecomp PRIVATE
     # common_rtl.c includes "config.h": the desktop key-map / Config contract
     # the framework host supplies (snesrecomp_target_desktop_host below).
     ${SNESRECOMP_ROOT}/runner/src/desktop
-    ${CMAKE_SOURCE_DIR}/third_party/companion_achievements
-    ${CMAKE_SOURCE_DIR}/third_party/companion_achievements/cjson
+    ${CMAKE_SOURCE_DIR}/src/retroachievements
     ${CMAKE_SOURCE_DIR}/src
     ${CMAKE_SOURCE_DIR}/recomp
 )
@@ -122,6 +117,34 @@ target_compile_definitions(SecretOfTheStarsSNESRecomp PRIVATE
     SNES_GAME_TITLE="Secret of the Stars"
 )
 snesrecomp_target_sdl(SecretOfTheStarsSNESRecomp)
+
+# RetroAchievements: rcheevos 12.5.0 (MIT, third_party/rcheevos) checks the
+# official set's conditions after every real frame, Casual only. Windows
+# uses WinHTTP. Other platforms (the Linux and Android previews) build the
+# stub until they have a tested network backend: no rcheevos, no HTTP, no
+# token handling. -DSOTS_DISABLE_RETROACHIEVEMENTS=ON forces the stub.
+option(SOTS_DISABLE_RETROACHIEVEMENTS "Build without the RetroAchievements client" OFF)
+if(WIN32 AND NOT SOTS_DISABLE_RETROACHIEVEMENTS)
+    set(_rc ${CMAKE_SOURCE_DIR}/third_party/rcheevos)
+    file(GLOB _rc_src
+        ${_rc}/src/rc_client.c ${_rc}/src/rc_compat.c ${_rc}/src/rc_util.c
+        ${_rc}/src/rc_version.c ${_rc}/src/rc_client_external.c
+        ${_rc}/src/rapi/*.c ${_rc}/src/rcheevos/*.c ${_rc}/src/rhash/*.c)
+    target_sources(SecretOfTheStarsSNESRecomp PRIVATE ${_rc_src}
+        src/retroachievements/ra_http.c
+        src/retroachievements/snes_ra.c)
+    target_include_directories(SecretOfTheStarsSNESRecomp PRIVATE ${_rc}/include ${_rc}/src)
+    set_source_files_properties(${_rc_src} PROPERTIES COMPILE_OPTIONS "-w")
+    # ra_http's worker and rcheevos' clock use POSIX threads/time: winpthread
+    # on the MinGW toolchain (linked statically with the rest).
+    set(THREADS_PREFER_PTHREAD_FLAG ON)
+    find_package(Threads REQUIRED)
+    target_link_libraries(SecretOfTheStarsSNESRecomp PRIVATE winhttp Threads::Threads)
+    message(STATUS "RetroAchievements: rcheevos + WinHTTP")
+else()
+    target_sources(SecretOfTheStarsSNESRecomp PRIVATE src/retroachievements/snes_ra_disabled.c)
+    message(STATUS "RetroAchievements: not built for this platform")
+endif()
 
 # The desktop host: launcher flow, ROM resolution, config.ini + [KeyMap],
 # window + SDL/OpenGL presenters, audio, gamepads, the save-state browser and

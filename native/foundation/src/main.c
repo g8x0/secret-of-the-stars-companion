@@ -26,8 +26,9 @@
  */
 
 #include "host_main.h"
-#include "sots_achievements.h"
-#include "foundation_achievements_ui.h"
+#include "snes_ra.h"
+#include "foundation_qol.h"
+#include "foundation_shop.h"
 #include <string.h>
 #include <stdlib.h>
 #include "game_rtl.h"
@@ -77,9 +78,52 @@ static void FoundationAfterConfig(void) {
     FoundationWideActorsInit();
 }
 
-static int achievement_started;
+/* RetroAchievements (official set "Tecmo Secret of the Stars", game 1250).
+ * Casual only. The Companion signs in and writes retroachievements.token
+ * beside this executable; without that file there is no client and no
+ * network. foundation.ini RetroAchievements=0 turns it off. */
+static int ra_scripted;   /* --script: automated input never earns unlocks */
+static int ra_checked;
+
+static int FoundationRaSetting(void) {
+    int on = 1;
+    FILE *f = fopen("foundation.ini", "r");
+    char line[160], key[80]; int value;
+    if (f) {
+        while (fgets(line, sizeof(line), f)) {
+            if (sscanf(line, " %79[^=]=%d", key, &value) != 2) continue;
+            size_t n = strlen(key);
+            while (n && (key[n-1] == ' ' || key[n-1] == '\t')) key[--n] = 0;
+            if (!strcmp(key, "RetroAchievements")) on = value != 0;
+        }
+        fclose(f);
+    }
+    return on;
+}
+
+static void FoundationOnRom(const uint8_t *rom, size_t size) {
+    FoundationNativeBackendOnRom(rom, size);
+    SnesRa_SetClientName("SecretOfTheStarsCompanion");
+    SnesRa_SetEnabled(!ra_scripted && FoundationRaSetting() && SnesRa_HasToken());
+    if (!SnesRa_Enabled()) return;
+    SnesRa_Init("SecretOfTheStarsCompanion", SNES_GAME_VERSION);
+    SnesRa_LoadGameFromBuffer(rom, size);
+}
+
+/* The game's own options that change what the set measures. Checked once
+ * the options are loaded, before any frame counts. */
+static void FoundationRaFrame(void) {
+    if (!SnesRa_Enabled()) return;
+    if (!ra_checked) {
+        ra_checked = 1;
+        const char *why = FoundationQolAchievementBlock();
+        if (!why && FoundationShopDiscountEnabled()) why = "starting shop discount is on";
+        if (why) SnesRa_SetBlocked(why);
+    }
+    SnesRa_Frame();
+}
+
 static void FoundationBeforeFrame(void) {
-    FoundationAchievementsBeforeFrame();
     FoundationHotkeysBeforeFrame();
     FoundationPresentationBeforeFrame();
     FoundationJournalBeforeFrame();
@@ -91,21 +135,13 @@ static void FoundationBeforeFrame(void) {
     FoundationNativeBackendBeforeFrame();
 }
 static void FoundationAfterFrame(const SnesDesktopHostFrameStats *stats) {
-    if(!achievement_started){
-        const char *base=SDL_GetBasePath();
-        SotsAchievements_Init(base);achievement_started=1;
-#if !SNESRECOMP_SDL3
-        SDL_free((void *)base);
-#endif
-    }
-    SotsAchievements_Observe(g_ram,0x20000,RtlStateGeneration(),!RtlSpeculativeFrame());
+    if (!RtlSpeculativeFrame()) FoundationRaFrame();
     FoundationPresentationAfterFrame(stats);
     FoundationJournalAfterFrame(stats);
     FoundationMapAfterFrame(stats);
     FoundationMapPointsAfterFrame((int)FoundationJournalDestinationState(g_ram, 0x20000));
 }
 static void FoundationReset(void) {
-    SotsAchievements_OnLoaded(RtlStateGeneration());
     FoundationNativeBackendReset();
     FoundationHotkeysReset();
     FoundationPresentationReset();
@@ -117,8 +153,7 @@ static void FoundationReset(void) {
     FoundationColumnLookupReset();
 }
 static void FoundationShutdown(void) {
-    FoundationAchievementsUIShutdown();
-    SotsAchievements_Shutdown();
+    SnesRa_Quit(3000);   /* unlocks earned just before quitting: up to 3 s */
     FoundationHotkeysShutdown();
     FoundationLoadingShutdown();
     FoundationClearShutdown();
@@ -141,7 +176,7 @@ static const SnesDesktopHostGame kGameHost = {
     .game_info           = &kGameInfo,
     .num_players         = 1,
     .after_config        = FoundationAfterConfig,
-    .on_rom_loaded       = FoundationNativeBackendOnRom,
+    .on_rom_loaded       = FoundationOnRom,
     .before_run_frame    = FoundationBeforeFrame,
     .on_reset            = FoundationReset,
     .on_shutdown         = FoundationShutdown,
@@ -162,9 +197,7 @@ static const SnesDesktopHostGame kGameHost = {
 #endif
 int main(int argc, char **argv)
 {
-    int achievement_diagnostic=0;
-    for(int i=1;i<argc;++i)if(!strcmp(argv[i],"--script")||!strncmp(argv[i],"--script=",9))achievement_diagnostic=1;
-    SotsAchievements_SetDiagnostic(achievement_diagnostic!=0);
+    for(int i=1;i<argc;++i)if(!strcmp(argv[i],"--script")||!strncmp(argv[i],"--script=",9))ra_scripted=1;
     FoundationNativeBackendConfigure();
     ConfigUseFoundationHotkeyDefaults();
     return snesrecomp_desktop_main(&kGameHost, argc, argv);

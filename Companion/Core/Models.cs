@@ -23,6 +23,7 @@ public sealed record GameSettings
     public bool JournalPossession { get; set; } = true;
     public bool NavigationMap { get; set; } = true;
     public bool NavigationMapObjective { get; set; } = true;
+    public bool RetroAchievements { get; set; } = true;
     public bool HdMenuFrames { get; set; }
     public bool ExperimentalFieldWide { get; set; }
     public bool ExperimentalFieldActors { get; set; }

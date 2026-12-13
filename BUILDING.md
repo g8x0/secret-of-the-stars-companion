@@ -42,6 +42,14 @@ python tools/build_public_foundation.py --rom "D:\My Games\Secret of the Stars (
   --sdl3-dir "D:\Toolchain\lib\cmake\SDL3" --jobs 8
 ```
 
+`--thin-lto` builds with ThinLTO (Clang with `ld.lld`, as the llvm-mingw toolchain
+provides). On December 12 it gave pixel-identical frames and traces and 1-3% less
+time on five copied scenes, so it stays optional.
+
+Windows builds include the RetroAchievements client (rcheevos 12.5.0 with WinHTTP);
+see [docs/RETROACHIEVEMENTS.md](docs/RETROACHIEVEMENTS.md). Configure with
+`-DSOTS_DISABLE_RETROACHIEVEMENTS=ON` to leave it out.
+
 To choose a new native build folder explicitly:
 
 ```powershell
