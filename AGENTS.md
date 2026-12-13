@@ -1,6 +1,6 @@
 # Secret of the Stars — public source instructions
 
-This checkout is the public native0.5.14 / Companion0.3.9 source snapshot.
+This checkout is the public native0.5.14 / Companion0.3.10 source snapshot.
 Start with README.md, BUILDING.md, CONTRIBUTING.md and SOURCE-PROVENANCE.json.
 Dated handoffs and validation documents describe their recorded versions;
 they are not instructions to recreate completed experiments or private runs.
