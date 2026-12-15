@@ -198,6 +198,14 @@ static const SnesDesktopHostGame kGameHost = {
 int main(int argc, char **argv)
 {
     for(int i=1;i<argc;++i)if(!strcmp(argv[i],"--script")||!strncmp(argv[i],"--script=",9))ra_scripted=1;
+#if defined(__ANDROID__) && defined(SDL_HINT_AUDIO_DEVICE_SAMPLE_FRAMES)
+    /* SDL3 ignores the runtime's AudioSamples setting and lets Android pick a
+     * small low-latency buffer, which runs dry (music stutters) whenever a
+     * frame runs long on mid-range devices. Ask for a larger device buffer
+     * (about 43 ms at 48 kHz) before the runtime opens audio; SDL may adjust
+     * it, and an SDL_AUDIO_DEVICE_SAMPLE_FRAMES environment value still wins. */
+    SDL_SetHint(SDL_HINT_AUDIO_DEVICE_SAMPLE_FRAMES, "2048");
+#endif
     FoundationNativeBackendConfigure();
     ConfigUseFoundationHotkeyDefaults();
     return snesrecomp_desktop_main(&kGameHost, argc, argv);

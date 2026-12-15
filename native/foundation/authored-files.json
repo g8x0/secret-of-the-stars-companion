@@ -65,7 +65,7 @@
   "src/game_rtl.h": "618c4aa15560d7b94eb07c4b6bd95229c632a02692f0bba5afd61985b6259907",
   "src/gen_stubs.c": "834c091d4504b7ba8ee4da0bc37734d8fd70451365d5b9511536b315ff2af282",
   "src/host_contract.c": "2631488a510d85551eca9ae65f8cb0727c8a3e68e08064ed82799538d424fc8e",
-  "src/main.c": "a303bc20662438fb886286ff1c32d3627d1732d71952afe47e8f6e83d6bfc01c",
+  "src/main.c": "35956842eeca3c85c3aacc40730f31e8e16bb9b3dbab3765d766c5e82d54c87b",
   "src/retroachievements/ra_http.c": "ca3fe403ce1551f50141fb7d576facadc17efc899e67606c91c87282601b83e7",
   "src/retroachievements/ra_http.h": "f2394404f41be3b8cb1781232f807b1d9a4ceff86e4a66466be877df50f12e86",
   "src/retroachievements/snes_ra.c": "0c3a610aa920ac6cea281be20d51af4d310ef937da5b80ff29a6cb4f1907ceb8",
