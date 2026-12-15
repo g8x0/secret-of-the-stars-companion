@@ -43,15 +43,20 @@ def checked_copy(source, target, name, digest=None):
 def stage(args):
     private = args.source_build.resolve(strict=True)
     runtime = args.runtime.resolve(strict=True)
-    stamp = json.loads((private / 'source-build-receipt.json').read_bytes())
-    if stamp.get('status') != 'compiled_unqualified' or stamp.get('public_build') is not True:
+    # A compiled public-helper build or a --prepare-platform-sources output (same as prepare.py).
+    prepared = private / 'platform-source-receipt.json'
+    receipt = prepared if prepared.is_file() else private / 'source-build-receipt.json'
+    stamp = json.loads(receipt.read_bytes())
+    expected = 'platform_sources_prepared' if receipt == prepared else 'compiled_unqualified'
+    if stamp.get('status') != expected or stamp.get('public_build') is not True:
         raise ValueError('Use a verified current private build as the source donor')
     revision = subprocess.check_output(['git', '-C', str(runtime), 'rev-parse', 'HEAD'], text=True).strip()
     provenance = stamp['runtime_source_provenance']
     patches = provenance['patched_sources']
-    new_files = set(provenance['new_patched_sources'])
     tracked_delta = git_names(runtime, 'diff', '--name-only', '-z', 'HEAD')
     untracked = git_names(runtime, 'ls-files', '--others', '--exclude-standard', '-z')
+    # Platform-source receipts do not list new files separately: they are the untracked patched ones.
+    new_files = set(provenance['new_patched_sources']) if 'new_patched_sources' in provenance else untracked & set(patches)
     if revision != stamp['runtime_pin'] or tracked_delta != set(patches) - new_files or untracked != new_files:
         raise ValueError('Patched runtime checkout no longer matches its compilation receipt')
     if any(sha(runtime / name) != digest for name, digest in patches.items()):
