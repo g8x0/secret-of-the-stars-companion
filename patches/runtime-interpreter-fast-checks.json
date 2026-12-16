@@ -1,0 +1,62 @@
+{
+  "name": "runtime-interpreter-fast-checks",
+  "patch_sha256": "8c082a0eaacdc14805f1a2a169c673e9bdb59a6377473cdb77825a2ecc9161a5",
+  "applies_to_runtime_pin": "7931b53c4968d9cf3fffeabf3e7f5f21d2ecf3a0",
+  "applies_after_full_ordered_patch_set": true,
+  "chain_note": "interp_bridge.c, the three bridge .inc files and recompiler/v2/task_parent_member_sources.py follow their final identities in the full ordered set; no earlier runtime patch touches runner/src/snes/cart.c, so the pinned donor file is its direct predecessor.",
+  "files": {
+    "recompiler/v2/task_parent_member_sources.py": {
+      "predecessor_sha256": "6325bbebb5dc4aa2d8f0922a34104c9e442d13bb0f35086aab02ec47e5f99f2a",
+      "final_sha256": "75dd07049cc8346e6ed51df2260eca4b042d89b23973d503062d138d1c8dde00",
+      "normalized_final_sha256": "75dd07049cc8346e6ed51df2260eca4b042d89b23973d503062d138d1c8dde00"
+    },
+    "runner/src/snes/bridge_redirect_helpers.inc": {
+      "predecessor_sha256": "c11c448394a9b053ed1e9326fade9d2025d061aa287a2a68d041c1c46679150c",
+      "final_sha256": "e6f7bd4c76e765d6da49980c842b372dfa645c6eff20b89f9a718882294d962f",
+      "normalized_final_sha256": "e6f7bd4c76e765d6da49980c842b372dfa645c6eff20b89f9a718882294d962f"
+    },
+    "runner/src/snes/bridge_task_call.inc": {
+      "predecessor_sha256": "a195e6caeca12e37040bd8036f5038445d65db3cd553d094fc202256f102e1db",
+      "final_sha256": "7bba36625c582482dd9159584c306ea9dc8b8f0d28108a1fcbd409d4a9ee2d85",
+      "normalized_final_sha256": "7bba36625c582482dd9159584c306ea9dc8b8f0d28108a1fcbd409d4a9ee2d85"
+    },
+    "runner/src/snes/bridge_task_helpers.inc": {
+      "predecessor_sha256": "4fcdcf20cc5d466c1bf9772f1073c0fd4e0268b5ea12bc2780dbb1c2626727e2",
+      "final_sha256": "adf5f89f334898a98594f2e89274ce68dabceebd97f47fc2e9a0bb5758944374",
+      "normalized_final_sha256": "adf5f89f334898a98594f2e89274ce68dabceebd97f47fc2e9a0bb5758944374"
+    },
+    "runner/src/snes/cart.c": {
+      "predecessor_sha256": "b3ef35b9b7029e6d61384784bf6530f9e66072c9e37675aa701d0c203433e414",
+      "final_sha256": "51c05b99ce82faac8bf9e528d62eb2540e441d76d4da01416139c29e41fe5faf",
+      "normalized_final_sha256": "a5535f146b4abb4a7e638b7fa25da832e9cfada97400886cd53cbb40cd76adf8"
+    },
+    "runner/src/snes/interp_bridge.c": {
+      "predecessor_sha256": "2b3a09f60dd7401415f4647493dcb8561630553dba395a35f0ea3dea0d2cea91",
+      "final_sha256": "62c9b27b23417d5d2991121f6955c772ea151d3c2c98082747e17d812f57827e",
+      "normalized_final_sha256": "62c9b27b23417d5d2991121f6955c772ea151d3c2c98082747e17d812f57827e"
+    }
+  },
+  "line_endings": "Each file keeps its predecessor's line endings (cart.c CRLF from the donor, the others LF); patch file itself LF like other patch files",
+  "scope": "Host performance only. (1) The generated whole-recipe ROM proofs (source redirect, task resume recipe, task call sources) read only fixed ROM bytes, so their answer is remembered per cartridge image and RtlStateGeneration instead of being re-read before every instruction; any binding or state-generation change re-proves. Caching applies to plain LoROM/HiROM images only for the task proofs. (2) A 64 Ki-bit membership filter over registered pre-opcode hook keys, rebuilt at every hook-table change, skips the per-instruction hook scans only when no slot can hold the key; a set bit still runs the original scan. (3) LoROM cart_getRomPtr uses a per-image bank base table in place of a modulo when the ROM size is a multiple of 32 KiB; addresses are unchanged. (4) Upstream snesrecomp c010ae1 quiescent detector bucketing: candidates in the current bucket are compared in full in ascending slot order, so the selected entry equals the full scan's. Guest execution, structures and checkpoint ABI unchanged.",
+  "status": "Integrated ordered host-runtime patch; exact build qualification is recorded separately.",
+  "evidence": {
+    "method": "Same generated game C and authored inputs, Release clang 22 Ninja build, SDL offscreen + software renderer, six Recording Scenes resumed with scripted input; guest WRAM/VRAM/CGRAM/OAM/SRAM/APU/DMA/registers/framebuffer/PPU dumps compared byte for byte against the unpatched build.",
+    "short_scenes": "751 frames x 6 scenes, 216 dump files, 0 differ; mean guest 8.157 -> 2.317 ms/frame",
+    "long_scenes": "2932 frames x 6 scenes (walking, menus, battle input), 360 dump files, 0 differ; mean guest 7.832 -> 2.310 ms/frame",
+    "reason": "Android reports of slow play (motorola edge 60 MT6878, Galaxy Tab S10 FE): per-instruction proofs re-read ~80 and ~450 fixed ROM bytes through a modulo address map on every instruction."
+  },
+  "artifact_qualification": false,
+  "gameplay_qualification": false,
+  "guest_struct_layouts_changed": false,
+  "guest_execution_changed": false,
+  "recorded": "2026-12-16",
+  "predecessor_patch_sha256": "17d5f7b924b9069d528174302052213d1c2c0ccd8aef4610bf0b31a28204c14e",
+  "predecessor_binding_sha256": "83f6f5c4f82f2ec2e5a5b72e51369e4a6188b133a6e320f9f8c8739c766c25fc",
+  "native_AOT_complete": false,
+  "cache_format": 60,
+  "normal_metadata": 45,
+  "task_metadata": 9,
+  "redirect_metadata": 1,
+  "new_files": [],
+  "writer_pin_update": "Compiler source-identity correction only, like runtime-parent-writer-final-source-pin: the retained-parent writer inventory pins for interp_bridge.c, bridge_task_helpers.inc and bridge_task_call.inc move to this patch's final stripped text; the other eight pins and all refusal checks are unchanged."
+}

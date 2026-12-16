@@ -227,14 +227,19 @@ int FoundationPresentationDraw(uint8_t *dst, size_t pitch, const uint8_t *field,
     if (enhanced_pixels) {
         uint8_t *scaled = hd ? (uint8_t *)intermediate : present_dst;
         size_t scaled_pitch = hd ? w * 8 : present_pitch;
-        FoundationScale2x(logical, w, h, scaled, scaled_pitch);
         if (w == 400) {
             /* Keep even the edge decisions of the original enhanced viewport
-             * identical. New neighbors must not change its first/last column. */
+             * identical. New neighbors must not change its first/last column.
+             * The side columns use the whole wide image; the center is scaled
+             * once, on its own, instead of being scaled twice. */
             static uint32_t center[256 * 240];
+            FoundationScale2xColumns(logical, w, h, 0, 72, scaled, scaled_pitch);
+            FoundationScale2xColumns(logical, w, h, 328, 400, scaled, scaled_pitch);
             for (int y = 0; y < h; ++y)
                 memcpy(center + y * 256, logical + y * w + 72, 256 * 4);
             FoundationScale2x(center, 256, h, scaled + 144 * 4, scaled_pitch);
+        } else {
+            FoundationScale2x(logical, w, h, scaled, scaled_pitch);
         }
     }
     if (hd) {

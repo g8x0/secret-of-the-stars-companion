@@ -1,0 +1,332 @@
+diff --git a/recompiler/v2/task_parent_member_sources.py b/recompiler/v2/task_parent_member_sources.py
+--- a/recompiler/v2/task_parent_member_sources.py
++++ b/recompiler/v2/task_parent_member_sources.py
+@@ -19,7 +19,7 @@ EXCLUDED=frozenset({'JSR','JSL','RTS','RTL','RTI','TCS','TXS','XCE','BRK','COP',
+ _WRITER_TOKENS=re.compile(r'\b(?:TaskResumeSnapshot|s_task_active|s_task_proof|actual_landing|actual_p)\b')
+ # Explicit frozen original+207 identities. Filled by preparation, never learned
+ # or accepted from the current runtime during production.
+-WRITER_PINS={'runner/src/snes/bridge_task_call.inc': 'a195e6caeca12e37040bd8036f5038445d65db3cd553d094fc202256f102e1db', 'runner/src/snes/bridge_task_helpers.inc': '2cab02f6c5ecaba124b165f9589ccad705787a80703a0aae65707c780aff283f', 'runner/src/snes/bridge_task_original_runtime.inc': '7c107128c2a533aa34aa65fa1bfd0ee1e01e7aa73ffaed2a14ea3017e47aa115', 'runner/src/snes/bridge_task_suspend.inc': 'd2c7aa39ffdedb078fbbfb2102ad4ff293fa733b304e82a933de0f3e40d06a63', 'runner/src/snes/interp_bridge.c': '0c0262e4d6ddbbdad96db66c9229ca03adc2edf18869b7c3fa760b9dee0bf9b1', 'runner/src/task_original_call_contract.h': '6509eb2fd752de81ddb90daa3c3a7f36d1d2b1279b02cf107e1696fdef784b54', 'runner/src/task_original_call_contract.inc': '77e1d2424764e16de977b041c1cd51ccd4b9d1a6bc1dacc0447e9e0e6f676057', 'runner/src/task_resume_contract.h': 'b18b8e10fe16a18ccbcd84785106852a5899fa1e599277840e417f45177f4c3d', 'runner/src/task_resume_contract.inc': 'c7e7168f763b879b096b7f54d219e3946819582ef8866342750e514ff6a5d57e', 'runner/src/task_suspend_lineage.h': '239b459b1411b7883a1fbd8841f0c3a50ed3d49bc4a2bb14d7c23508c790e53e', 'runner/src/task_suspend_lineage.inc': 'e6b00537b177a7fc39e596bfb1153f61d761fcbde600d960078b3c5c6f331aa0'}
++WRITER_PINS={'runner/src/snes/bridge_task_call.inc': '7bba36625c582482dd9159584c306ea9dc8b8f0d28108a1fcbd409d4a9ee2d85', 'runner/src/snes/bridge_task_helpers.inc': '335f04f87cb8f61442e57f07169aa3d1e1a2efa5ef8aa0f9b3fac9a49f495cc4', 'runner/src/snes/bridge_task_original_runtime.inc': '7c107128c2a533aa34aa65fa1bfd0ee1e01e7aa73ffaed2a14ea3017e47aa115', 'runner/src/snes/bridge_task_suspend.inc': 'd2c7aa39ffdedb078fbbfb2102ad4ff293fa733b304e82a933de0f3e40d06a63', 'runner/src/snes/interp_bridge.c': 'ce39ad66139bea1c04f9fa02fc25d228ceaf49ae0f1c50c8d408e946ed2f55ee', 'runner/src/task_original_call_contract.h': '6509eb2fd752de81ddb90daa3c3a7f36d1d2b1279b02cf107e1696fdef784b54', 'runner/src/task_original_call_contract.inc': '77e1d2424764e16de977b041c1cd51ccd4b9d1a6bc1dacc0447e9e0e6f676057', 'runner/src/task_resume_contract.h': 'b18b8e10fe16a18ccbcd84785106852a5899fa1e599277840e417f45177f4c3d', 'runner/src/task_resume_contract.inc': 'c7e7168f763b879b096b7f54d219e3946819582ef8866342750e514ff6a5d57e', 'runner/src/task_suspend_lineage.h': '239b459b1411b7883a1fbd8841f0c3a50ed3d49bc4a2bb14d7c23508c790e53e', 'runner/src/task_suspend_lineage.inc': 'e6b00537b177a7fc39e596bfb1153f61d761fcbde600d960078b3c5c6f331aa0'}
+ ORIGIN_GETTER='''bool cpu_source_task_parent_origin(CpuState *c,uint32 pc,uint8 mx,uint32 *arrival,uint8 *arrival_mx) {
+  if(!arrival||!arrival_mx||!task_pre_opcode(c,pc,mx))return false;
+  *arrival=s_task_active.actual_landing;
+diff --git a/runner/src/snes/bridge_redirect_helpers.inc b/runner/src/snes/bridge_redirect_helpers.inc
+--- a/runner/src/snes/bridge_redirect_helpers.inc
++++ b/runner/src/snes/bridge_redirect_helpers.inc
+@@ -18,7 +18,22 @@ static RedirectState redirect_cpu_view(CpuState *c,uint32 actual){
+  RedirectState v={task_cpu_view(c,actual),s_pre_opcode_hook_generation,s_scheduler_hook_lifecycle,(uintptr_t)cpu_source_redirect_region_step,(unsigned)s_interp_bridge_depth};return v;
+ }
+ static RedirectState redirect_local_view(CpuState *c,const Interp816 *in,uint32 actual){RedirectState v=redirect_cpu_view(c,actual);v.state=task_local_view(c,in,actual);return v;}
+-static int redirect_safe(CpuState *c){return c&&c->ram&&g_snes&&g_snes->cart&&g_snes->cart->type==CART_LOROM&&!s_aot_instruction&&!s_native_instruction_cpu&&!g_watchdog_tripped&&!s_scheduler_hook_epoch_exhausted&&!s_pre_opcode_callback_cpu&&!cpu_interrupt_context_active()&&s_task_owner_serial&&s_task_next_serial!=UINT64_MAX&&cpu_source_redirect_recipe_matches(redirect_peek,c);}
++/* Performance: the generated recipe proof reads only fixed ROM bytes of a
++ * plain LoROM image (redirect_safe admits nothing else), so its answer cannot
++ * change while the same cartridge image and state generation stay bound.
++ * Remember it for exactly that binding instead of re-reading every byte
++ * before each instruction. */
++static int redirect_recipe_matches_cached(CpuState *c){
++ static const Cart *s_cart;static const uint8_t *s_rom;static uint32_t s_size;
++ static uint64_t s_generation;static int s_valid,s_result;
++ const Cart *cart=g_snes->cart;const uint64_t generation=RtlStateGeneration();
++ if(!s_valid||s_cart!=cart||s_rom!=cart->rom||s_size!=cart->romSize||s_generation!=generation){
++  s_result=cpu_source_redirect_recipe_matches(redirect_peek,c);
++  s_cart=cart;s_rom=cart->rom;s_size=cart->romSize;s_generation=generation;s_valid=1;
++ }
++ return s_result;
++}
++static int redirect_safe(CpuState *c){return c&&c->ram&&g_snes&&g_snes->cart&&g_snes->cart->type==CART_LOROM&&!s_aot_instruction&&!s_native_instruction_cpu&&!g_watchdog_tripped&&!s_scheduler_hook_epoch_exhausted&&!s_pre_opcode_callback_cpu&&!cpu_interrupt_context_active()&&s_task_owner_serial&&s_task_next_serial!=UINT64_MAX&&redirect_recipe_matches_cached(c);}
+ static int redirect_observer_dormant(uint32 source){
+  return source!=0x01d111u&&!s_redirect.stage&&!s_redirect.pending&&!s_redirect.published&&
+   !s_redirect.handoff&&!s_redirect.active&&!s_redirect_prepared&&!s_redirect_call_candidate&&!s_redirect_dispatch_cpu;
+diff --git a/runner/src/snes/bridge_task_call.inc b/runner/src/snes/bridge_task_call.inc
+--- a/runner/src/snes/bridge_task_call.inc
++++ b/runner/src/snes/bridge_task_call.inc
+@@ -33,7 +33,7 @@ static int task_call_frame(CpuState *c,unsigned count){
+  return 1;
+ }
+ static int task_call_environment(CpuState *c,const TaskResumeState *v,unsigned count){
+- return task_call_epoch(v)&&task_call_frame(c,count)&&cpu_source_task_call_sources_match(task_peek,c)&&
++ return task_call_epoch(v)&&task_call_frame(c,count)&&rom_recipe_cached(&s_task_call_sources_cache,cpu_source_task_call_sources_match,c)&&
+   !g_watchdog_tripped&&!s_pre_opcode_callback_cpu&&
+   !(g_snes&&g_snes->inIrq&&!(v->p&CPU_P_I))&&!interp_bridge_lle_master_deadline_reached(c);
+ }
+diff --git a/runner/src/snes/bridge_task_helpers.inc b/runner/src/snes/bridge_task_helpers.inc
+--- a/runner/src/snes/bridge_task_helpers.inc
++++ b/runner/src/snes/bridge_task_helpers.inc
+@@ -37,6 +37,27 @@ static int task_peek(void *ctx,uint32 at,uint8 *out) {
+  uintptr_t start=(uintptr_t)c->rom,where=(uintptr_t)p;
+  if(!p||where<start||where-start>=c->romSize)return 0;*out=*p;return 1;
+ }
++/* Performance: the generated whole-recipe proofs read only fixed ROM bytes
++ * through task_peek, so for one plain LoROM/HiROM image and state generation
++ * their answer cannot change. Remember it per proof instead of re-reading
++ * hundreds of bytes before each instruction; any binding change re-proves. */
++typedef struct RomRecipeCache {
++ const Cart *cart;const uint8 *rom;uint32 size;int type;uint64_t generation;int valid,result;
++} RomRecipeCache;
++static int rom_recipe_cached(RomRecipeCache *k,int (*proof)(TaskResumePeek,void *),CpuState *c){
++ const Cart *cart=g_snes?g_snes->cart:NULL;
++ if(!cart||(cart->type!=CART_LOROM&&cart->type!=CART_HIROM))return proof(task_peek,c);
++ const uint64_t generation=RtlStateGeneration();
++ if(!k->valid||k->cart!=cart||k->rom!=cart->rom||k->size!=cart->romSize||k->type!=cart->type||k->generation!=generation){
++  k->result=proof(task_peek,c);
++  k->cart=cart;k->rom=cart->rom;k->size=cart->romSize;k->type=cart->type;k->generation=generation;k->valid=1;
++ }
++ return k->result;
++}
++static RomRecipeCache s_task_recipe_cache,s_task_call_sources_cache;
++static int task_recipe_matches_cached(CpuState *c){
++ return rom_recipe_cached(&s_task_recipe_cache,cpu_source_task_recipe_matches,c);
++}
+ static uint8 task_pack_p(const CpuState *c) {
+  return (uint8)((c->m_flag?CPU_P_M:0)|(c->x_flag?CPU_P_X:0)|
+  (c->_flag_C?CPU_P_C:0)|(c->_flag_Z?CPU_P_Z:0)|(c->_flag_I?CPU_P_I:0)|
+@@ -59,7 +80,7 @@ static void task_committed_view(CpuState *c,uint32 source,const TaskResumeState
+  const TaskResumeRecipe *r=&g_native_task_resume_recipe;
+  if(v->module!=(uintptr_t)&g_program_module||!r->count)return;
+  if(source==r->select_pc){interp_bridge_source_task_reset();s_task_hook_generation=s_pre_opcode_hook_generation;
+-  if(cpu_source_task_recipe_matches(task_peek,c))task_resume_selected(&s_task_proof,r,source,v,task_peek,c);}
++  if(task_recipe_matches_cached(c))task_resume_selected(&s_task_proof,r,source,v,task_peek,c);}
+  else if(source==r->return_pc){task_resume_reset(&s_task_active);
+   if(s_task_hook_generation!=s_pre_opcode_hook_generation){interp_bridge_source_task_reset();return;}
+   task_resume_publish(&s_task_proof,source,v,task_peek,c);}
+diff --git a/runner/src/snes/cart.c b/runner/src/snes/cart.c
+--- a/runner/src/snes/cart.c
++++ b/runner/src/snes/cart.c
+@@ -1,4 +1,4 @@
+-#include <stdio.h>
++﻿#include <stdio.h>
+ #include <stdlib.h>
+ #include <string.h>
+ #include <stdint.h>
+@@ -150,6 +150,23 @@ uint8_t *cart_getRomPtr(Cart *cart, uint8_t bank, uint16_t adr) {
+           adr < 0x8000 && cart->ramSize > 0) return NULL;
+       uint8_t canonical = bank & 0x7f;
+       if (adr < 0x8000 && canonical < 0x40) return NULL;
++      /* Performance: each 32 KiB LoROM window maps to one contiguous ROM run
++       * when the image is a whole number of windows, so the modulo below is
++       * the same for every byte of a bank. Cache it per canonical bank. */
++      {
++        static const Cart *s_lorom_cart;
++        static const uint8_t *s_lorom_rom;
++        static uint32_t s_lorom_size;
++        static uint32_t s_lorom_base[128];
++        if (!(cart->romSize & 0x7fff)) {
++          if (s_lorom_cart != cart || s_lorom_rom != cart->rom || s_lorom_size != cart->romSize) {
++            for (uint32_t b = 0; b < 128; ++b)
++              s_lorom_base[b] = (b << 15) % (uint32_t)cart->romSize;
++            s_lorom_cart = cart; s_lorom_rom = cart->rom; s_lorom_size = cart->romSize;
++          }
++          return &cart->rom[s_lorom_base[canonical] | (adr & 0x7fff)];
++        }
++      }
+       off = ((uint32_t)canonical << 15) | (adr & 0x7fff);
+       break;
+     }
+@@ -179,7 +196,7 @@ uint8_t *cart_getRomPtr(Cart *cart, uint8_t bank, uint16_t adr) {
+     }
+ case CART_CX4: {
+       /* Cx4 carts are LoROM. The $6000-$7FFF window in banks $00-$3F/$80-$BF
+-       * belongs to the coprocessor, not the ROM — return NULL so callers route
++       * belongs to the coprocessor, not the ROM â€” return NULL so callers route
+        * it through cart_read/cart_write. */
+       uint8_t canonical = bank & 0x7f;
+       if (adr < 0x8000 && canonical < 0x40) return NULL;
+@@ -193,7 +210,7 @@ case CART_CX4: {
+       if (cart_is_sdd1_window(cart, bank, adr))
+         return NULL;
+       /* S-DD1 carts are LoROM. The $4800-$4807 window in banks $00-$3F/$80-$BF
+-       * belongs to the decompression chip, not the ROM — return NULL so callers
++       * belongs to the decompression chip, not the ROM â€” return NULL so callers
+        * route it through cart_read/cart_write. */
+       if (bank >= 0xC0 && bank <= 0xFF) {
+         /* MMC banking for banks C0-FF via $4804-$4807. Resolve to the linear
+@@ -263,7 +280,7 @@ case CART_CX4:
+       if (cart_is_cx4_window(cart, bank, adr))
+         return cx4_read(cart->cx4, adr);
+       /* While the DSP owns the bus, a CPU read of the vector area returns Cx4
+-       * IO instead of ROM — that is how the coprocessor overrides the vectors. */
++       * IO instead of ROM â€” that is how the coprocessor overrides the vectors. */
+       if (cx4_owns_bus(cart->cx4) && (bank & 0x7f) == 0x00 &&
+           adr >= 0xffc0)
+         return cx4_read_vector_override(cart->cx4, adr);
+@@ -285,7 +302,7 @@ case CART_CX4:
+        * MMC pages ($4804-$4807) exactly like bsnes SDD1::read, regardless of
+        * whether decompression is active. The plain LoROM mapping is WRONG here
+        * for addresses below $8000 (e.g. bridge palette DMA source FD:5419
+-       * resolves to MMC offset $3D5419, not LoROM $1ED419) — using it corrupts
++       * resolves to MMC offset $3D5419, not LoROM $1ED419) â€” using it corrupts
+        * CGRAM palettes loaded from these banks. */
+       if (bank >= 0xc0 && cart->sdd1)
+         return sdd1_mmc_read(cart->sdd1, ((uint32_t)bank << 16) | adr);
+@@ -300,7 +317,7 @@ case CART_CX4:
+       /* The second CPU-visible view of Game Pak RAM: banks $00-$3F/$80-$BF,
+        * $6000-$7FFF is an 8 KB mirror of the first 8 KB at $70:0000. Star Fox
+        * reaches its RAM only through the $70-$71 banks, so this window went
+-       * unmapped and every read here answered 0 — which is not "open bus", it
++       * unmapped and every read here answered 0 â€” which is not "open bus", it
+        * is a wrong value the guest cannot distinguish from real data. Yoshi's
+        * Island keeps its player state, joypad snapshot and OAM allocator here
+        * (its own disassembly spells the mapping `$6000 -> $7FFF = $700000 ->
+@@ -384,7 +401,7 @@ static uint8_t cart_readLorom(Cart* cart, uint8_t bank, uint16_t adr) {
+   if (rom) {
+     return *rom;
+   }
+-  /* Out-of-range cart read. No printf — the ring buffer is the
++  /* Out-of-range cart read. No printf â€” the ring buffer is the
+    * channel. cpu_trace_offrails dumps trace at hit#1 + every 64th
+    * so we see the chain WITHOUT million-line stderr floods. */
+   cpu_trace_offrails("cart_readLorom", (uint32_t)bank << 16 | adr);
+diff --git a/runner/src/snes/interp_bridge.c b/runner/src/snes/interp_bridge.c
+--- a/runner/src/snes/interp_bridge.c
++++ b/runner/src/snes/interp_bridge.c
+@@ -430,6 +430,19 @@ static struct {
+     InterpPreOpcodeHook hook;
+ } s_pre_opcode_hooks[kInterpPreOpcodeHookSlots];
+ static int s_pre_opcode_hook_count;
++/* Performance: a 64 Ki-bit membership filter over the registered hook keys,
++ * rebuilt from the table whenever it changes. A clear bit proves that no slot
++ * holds the key, so the per-instruction scans below may be skipped; a set bit
++ * still runs the original full scan. */
++static uint64_t s_pre_opcode_hook_filter[1024];
++static inline unsigned pre_opcode_hook_filter_bit(uint32_t key) {
++    return (unsigned)((key ^ (key >> 16)) & 0xFFFFu);
++}
++static void pre_opcode_hook_filter_rebuild(void);
++static inline bool pre_opcode_hook_maybe(uint32_t key) {
++    const unsigned bit = pre_opcode_hook_filter_bit(key & 0x7FFFFFu);
++    return (s_pre_opcode_hook_filter[bit >> 6] >> (bit & 63)) & 1u;
++}
+ static uint64_t s_pre_opcode_hook_generation, s_scheduler_hook_lifecycle;
+ static bool s_scheduler_hook_epoch_exhausted;
+ typedef struct SchedulerHookHandoff {
+@@ -1003,6 +1016,7 @@ bool cpu_aot_begin_scheduler_region(CpuState *cpu, uint32 pc, unsigned length,
+   if (cpu->emulation && !reset_bootstrap) return false;
+   const uint32_t key = ((((uint32_t)cpu->PB) << 16) | (pc & 0xffffu)) & 0x7fffffu;
+   bool hooked = false;
++  if (pre_opcode_hook_maybe(key))
+   for (int i = 0; i < s_pre_opcode_hook_count; ++i)
+     hooked |= s_pre_opcode_hooks[i].pc24 == key;
+   /* Direct calls consume actual fetched operands. Verify their source mapping
+@@ -1069,6 +1083,7 @@ bool cpu_aot_begin(CpuState *cpu,uint32 pc,unsigned length,unsigned cycles) {
+   /* Ordinary AOT entries always refuse registered hook PCs. A scheduler
+    * region wrapper authorizes only its own immediate, source-verified begin. */
+   const uint32_t hook_pc = (((uint32_t)cpu->PB << 16) | (pc & 0xffffu)) & 0x7fffffu;
++  if (pre_opcode_hook_maybe(hook_pc))
+   for (int i = 0; i < s_pre_opcode_hook_count; ++i)
+     if (s_pre_opcode_hooks[i].pc24 == hook_pc &&
+         (s_scheduler_hook_begin_cpu != cpu || s_scheduler_hook_begin_pc != hook_pc))
+@@ -1258,6 +1273,14 @@ static void bridge_progress_checkpoint(CpuState *cpu, bool auto_quiescent,
+     }
+ }
+ 
++static void pre_opcode_hook_filter_rebuild(void) {
++    memset(s_pre_opcode_hook_filter, 0, sizeof s_pre_opcode_hook_filter);
++    for (int i = 0; i < s_pre_opcode_hook_count; ++i) {
++        const unsigned bit = pre_opcode_hook_filter_bit(s_pre_opcode_hooks[i].pc24 & 0x7FFFFFu);
++        s_pre_opcode_hook_filter[bit >> 6] |= 1ull << (bit & 63);
++    }
++}
++
+ bool interp_bridge_add_pre_opcode_hook(uint32_t pc24, InterpPreOpcodeHook hook) {
+     if (!hook) return false;
+     const uint32_t key=pc24 & 0x7FFFFFu;
+@@ -1268,7 +1291,7 @@ bool interp_bridge_add_pre_opcode_hook(uint32_t pc24, InterpPreOpcodeHook hook)
+     s_pre_opcode_hooks[s_pre_opcode_hook_count].pc24=key;
+     s_pre_opcode_hooks[s_pre_opcode_hook_count].hook=hook;
+     ++s_pre_opcode_hook_count;
+-    scheduler_hook_epoch_advance(&s_pre_opcode_hook_generation);
++    scheduler_hook_epoch_advance(&s_pre_opcode_hook_generation); pre_opcode_hook_filter_rebuild();
+     cpu_source_suspend_reset(CPU_SOURCE_SUSPEND_HOOK_REGISTRY);
+     return true;
+ }
+@@ -1277,7 +1300,7 @@ void interp_bridge_set_pre_opcode_hook(uint32_t pc24,
+                                        InterpPreOpcodeHook hook) {
+     if (!hook) {
+         s_pre_opcode_hook_count = 0;
+-        scheduler_hook_epoch_advance(&s_pre_opcode_hook_generation);
++        scheduler_hook_epoch_advance(&s_pre_opcode_hook_generation); pre_opcode_hook_filter_rebuild();
+     cpu_source_suspend_reset(CPU_SOURCE_SUSPEND_HOOK_REGISTRY);
+         return;
+     }
+@@ -1285,7 +1308,7 @@ void interp_bridge_set_pre_opcode_hook(uint32_t pc24,
+     for (int i = 0; i < s_pre_opcode_hook_count; i++) {
+         if (s_pre_opcode_hooks[i].pc24 == key) {
+             s_pre_opcode_hooks[i].hook = hook;
+-            scheduler_hook_epoch_advance(&s_pre_opcode_hook_generation);
++            scheduler_hook_epoch_advance(&s_pre_opcode_hook_generation); pre_opcode_hook_filter_rebuild();
+     cpu_source_suspend_reset(CPU_SOURCE_SUSPEND_HOOK_REGISTRY);
+             return;
+         }
+@@ -1294,7 +1317,7 @@ void interp_bridge_set_pre_opcode_hook(uint32_t pc24,
+         s_pre_opcode_hooks[s_pre_opcode_hook_count].pc24 = key;
+         s_pre_opcode_hooks[s_pre_opcode_hook_count].hook = hook;
+         s_pre_opcode_hook_count++;
+-        scheduler_hook_epoch_advance(&s_pre_opcode_hook_generation);
++        scheduler_hook_epoch_advance(&s_pre_opcode_hook_generation); pre_opcode_hook_filter_rebuild();
+     cpu_source_suspend_reset(CPU_SOURCE_SUSPEND_HOOK_REGISTRY);
+     } else {
+         static int warned;
+@@ -2734,6 +2757,13 @@ static int _interp_run_core(CpuState *cpu, uint32_t entry_pc24,
+     } QuiescentState;
+     QuiescentState qring[64];
+     memset(qring, 0, sizeof qring);
++    /* Performance (upstream snesrecomp c010ae1): bucket the detector's ring by
++     * a hash of every compared field; candidates in now's bucket are compared
++     * in full in ascending slot order, so the chosen entry is the full scan's. */
++    uint64_t qbucket[64];
++    uint8_t qslot_bucket[64];
++    memset(qbucket, 0, sizeof qbucket);
++    memset(qslot_bucket, 0xFF, sizeof qslot_bucket);
+     /* Stable-poll detector state: the architectural state at the last few
+      * loop heads this frame branched back to (see the detector below). */
+     typedef struct PollHeadState {
+@@ -3122,8 +3152,25 @@ static int _interp_run_core(CpuState *cpu, uint32_t entry_pc24,
+             now.d=in.d; now.mf=in.mf; now.xf=in.xf; now.e=in.e;
+             now.write_epoch=g_interp_bridge_write_epoch; now.step=steps;
+             now.continuous_read_epoch=s_interp_continuous_read_epoch;
+-            for (unsigned qi=0; qi<64; qi++) {
+-                QuiescentState *old=&qring[qi];
++            unsigned qb;
++            {
++                const uint64_t k = 0x9E3779B97F4A7C15ull;
++                uint64_t h = now.pc;
++                h = h * k ^ ((uint64_t)now.a << 32 | (uint64_t)now.x << 16 | now.y);
++                h = h * k ^ ((uint64_t)now.sp << 32 | (uint64_t)now.dp << 16 |
++                             (uint64_t)now.db << 8 | now.k);
++                h = h * k ^ ((uint64_t)now.c | (uint64_t)now.z << 8 |
++                             (uint64_t)now.v << 16 | (uint64_t)now.n << 24 |
++                             (uint64_t)now.i << 32 | (uint64_t)now.d << 40 |
++                             (uint64_t)now.mf << 48 | (uint64_t)now.xf << 56);
++                h = h * k ^ now.e;
++                h = h * k ^ now.write_epoch;
++                h = h * k ^ now.continuous_read_epoch;
++                h *= k;
++                qb = (unsigned)(h >> 58);
++            }
++            for (uint64_t qm = qbucket[qb]; qm; qm &= qm - 1) {
++                QuiescentState *old=&qring[__builtin_ctzll(qm)];
+                 if (old->step && steps-old->step<=256 &&
+                     old->pc==now.pc && old->a==now.a && old->x==now.x &&
+                     old->y==now.y && old->sp==now.sp && old->dp==now.dp &&
+@@ -3159,6 +3206,13 @@ static int _interp_run_core(CpuState *cpu, uint32_t entry_pc24,
+                     break;
+                 }
+             }
++            {
++                const unsigned qs = (unsigned)(steps & 63);
++                if (qslot_bucket[qs] != 0xFF)
++                    qbucket[qslot_bucket[qs]] &= ~(1ull << qs);
++                qbucket[qb] |= 1ull << qs;
++                qslot_bucket[qs] = (uint8_t)qb;
++            }
+             qring[steps & 63]=now;
+         }
+         extern int snes_frame_counter;
+@@ -3172,6 +3226,7 @@ static int _interp_run_core(CpuState *cpu, uint32_t entry_pc24,
+             bool hook_matched = false;
+             const uint32_t key = pc_before & 0x7FFFFFu;
+             bool redirected = false;
++            if (pre_opcode_hook_maybe(key))
+             for (int hi = 0; hi < s_pre_opcode_hook_count; hi++) {
+                 if (s_pre_opcode_hooks[hi].pc24 == key) {
+                     if (!hook_matched) {
