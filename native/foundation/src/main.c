@@ -134,8 +134,67 @@ static void FoundationBeforeFrame(void) {
     FoundationWideActorsBeforeFrame();
     FoundationNativeBackendBeforeFrame();
 }
+/* Battery save (save.srm). The runtime writes it only on a clean shutdown,
+ * but Android apps are usually closed by swiping them away or killed in the
+ * background, so an in-game save never reached the disk. Write it whenever
+ * the game's SRAM has changed and then stayed unchanged for a second (a save
+ * spread over a few frames is complete by then), and right away when the app
+ * goes to the background or is being destroyed. */
+enum { kSramSettleFrames = 60 };
+static uint8 *sram_seen, *sram_written;
+static int sram_size, sram_stable, sram_watching;
+
+static void FoundationSramFlush(void) {
+    if (!sram_written || !g_sram || g_sram_size != sram_size) return;
+    if (!memcmp(g_sram, sram_written, (size_t)sram_size)) return;
+    if (RtlTryWriteSram()) memcpy(sram_written, g_sram, (size_t)sram_size);
+}
+
+#if SNESRECOMP_SDL3
+/* SDL delivers these from SDL_PollEvent on the game thread, between frames. */
+static bool SDLCALL FoundationSramLifecycle(void *userdata, SDL_Event *event) {
+    (void)userdata;
+    if (event->type == SDL_EVENT_WILL_ENTER_BACKGROUND ||
+        event->type == SDL_EVENT_TERMINATING)
+        FoundationSramFlush();
+    return true;
+}
+#endif
+
+static void FoundationSramAfterFrame(void) {
+    if (!g_sram || g_sram_size <= 0) return;
+    if (g_sram_size != sram_size) {
+        free(sram_seen); free(sram_written);
+        sram_seen = malloc((size_t)g_sram_size);
+        sram_written = malloc((size_t)g_sram_size);
+        if (!sram_seen || !sram_written) {
+            free(sram_seen); free(sram_written);
+            sram_seen = sram_written = NULL; sram_size = 0;
+            return;
+        }
+        sram_size = g_sram_size;
+        /* What the runtime loaded from save.srm is what is on disk. */
+        memcpy(sram_seen, g_sram, (size_t)sram_size);
+        memcpy(sram_written, g_sram, (size_t)sram_size);
+        sram_stable = 0;
+    }
+#if SNESRECOMP_SDL3
+    if (!sram_watching) sram_watching = SDL_AddEventWatch(FoundationSramLifecycle, NULL);
+#endif
+    if (memcmp(g_sram, sram_seen, (size_t)sram_size)) {
+        memcpy(sram_seen, g_sram, (size_t)sram_size);
+        sram_stable = 0;
+        return;
+    }
+    if (sram_stable < kSramSettleFrames && ++sram_stable == kSramSettleFrames)
+        FoundationSramFlush();
+}
+
 static void FoundationAfterFrame(const SnesDesktopHostFrameStats *stats) {
-    if (!RtlSpeculativeFrame()) FoundationRaFrame();
+    if (!RtlSpeculativeFrame()) {
+        FoundationRaFrame();
+        FoundationSramAfterFrame();
+    }
     FoundationPresentationAfterFrame(stats);
     FoundationJournalAfterFrame(stats);
     FoundationMapAfterFrame(stats);

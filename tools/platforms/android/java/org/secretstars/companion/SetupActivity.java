@@ -91,6 +91,18 @@ public final class SetupActivity extends Activity {
         play.setText("Play");
         play.setOnClickListener(view -> play());
         page.addView(play);
+        TextView options = new TextView(this);
+        options.setText("Game options");
+        options.setTextAppearance(android.R.style.TextAppearance_Material_Subhead);
+        options.setPadding(0, padding, 0, 0);
+        page.addView(options);
+        TextView optionsNote = new TextView(this);
+        optionsNote.setText("Applied the next time the game starts. 0% random encounters "
+                + "turns them off; story battles still happen.");
+        page.addView(optionsNote);
+        addOption(page, "Experience rate", "XpMultiplierPercent", 100, 1000, 25, 100);
+        addOption(page, "Gold rate", "GoldMultiplierPercent", 100, 1000, 25, 100);
+        addOption(page, "Random encounters", "RandomEncounterPercent", 0, 100, 10, 100);
         scroll.addView(page);
         if (Build.VERSION.SDK_INT >= 35) {
             scroll.setOnApplyWindowInsetsListener((view, insets) -> {
@@ -177,6 +189,88 @@ public final class SetupActivity extends Activity {
         if (!Files.exists(file)) Files.write(file, value.getBytes(StandardCharsets.UTF_8));
     }
 
+    private static final String FOUNDATION_DEFAULTS = "EnhancedPixels=1\nExperimentalFieldWide=1\n"
+            + "ExperimentalFieldActors=1\nJournal=1\nNavigationMap=1\nMovementSpeedPercent=200\n";
+
+    /** One percent setting from foundation.ini, the same keys and ranges as the Windows Companion. */
+    private void addOption(LinearLayout page, String label, String key, int min, int max, int step, int fallback) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        TextView name = new TextView(this);
+        name.setText(label);
+        row.addView(name, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        Button less = new Button(this);
+        less.setText("\u2212");
+        less.setContentDescription("Lower " + label);
+        TextView value = new TextView(this);
+        value.setGravity(android.view.Gravity.CENTER);
+        value.setMinEms(4);
+        value.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        Button more = new Button(this);
+        more.setText("+");
+        more.setContentDescription("Raise " + label);
+        int[] current = {readOption(key, min, max, fallback)};
+        value.setText(current[0] + "%");
+        View.OnClickListener change = view -> {
+            int next = Math.max(min, Math.min(max, current[0] + (view == more ? step : -step)));
+            if (next == current[0]) return;
+            try {
+                writeOption(key, next);
+                current[0] = next;
+                value.setText(next + "%");
+            } catch (IOException e) {
+                Log.w("SecretStarsSetup", "Could not save " + key, e);
+                status.setText("Could not save the option: " + e.getMessage());
+            }
+        };
+        less.setOnClickListener(change);
+        more.setOnClickListener(change);
+        row.addView(less);
+        row.addView(value);
+        row.addView(more);
+        page.addView(row);
+    }
+
+    private int readOption(String key, int min, int max, int fallback) {
+        try {
+            Path file = directory(this).resolve("foundation.ini");
+            if (!Files.exists(file)) return fallback;
+            for (String line : Files.readAllLines(file, StandardCharsets.UTF_8)) {
+                int eq = line.indexOf('=');
+                if (eq < 0 || !line.substring(0, eq).trim().equals(key)) continue;
+                String text = line.substring(eq + 1).replaceAll("[;#].*", "").trim();
+                int parsed = Integer.parseInt(text);
+                return parsed < min || parsed > max ? fallback : parsed;
+            }
+        } catch (IOException | RuntimeException ignored) {
+            // A missing or unreadable value shows the game's own default.
+        }
+        return fallback;
+    }
+
+    private void writeOption(String key, int value) throws IOException {
+        Path dir = directory(this);
+        writeDefault(dir, "foundation.ini", FOUNDATION_DEFAULTS);
+        Path file = dir.resolve("foundation.ini");
+        StringBuilder out = new StringBuilder();
+        boolean found = false;
+        for (String line : Files.readAllLines(file, StandardCharsets.UTF_8)) {
+            int eq = line.indexOf('=');
+            if (eq >= 0 && line.substring(0, eq).trim().equals(key)) {
+                if (found) continue;
+                line = key + "=" + value;
+                found = true;
+            }
+            out.append(line).append('\n');
+        }
+        if (!found) out.append(key).append('=').append(value).append('\n');
+        Path temp = dir.resolve("foundation.ini.tmp");
+        Files.write(temp, out.toString().getBytes(StandardCharsets.UTF_8));
+        Files.move(temp, file, java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+                java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+    }
+
     private interface SetupTask {
         String run(Context app, DeviceSetup.Progress progress) throws IOException;
     }
@@ -223,8 +317,7 @@ public final class SetupActivity extends Activity {
             writeDefault(dir, "config.ini", "[Graphics]\nRenderer=opengles2\nFullscreen=0\nVSync=1\n"
                     + "NewRenderer=1\nWidescreen=0\n[Sound]\nEnableAudio=1\nAudioFreq=32040\n"
                     + "[General]\nAutosave=0\nSkipLauncher=1\n");
-            writeDefault(dir, "foundation.ini", "EnhancedPixels=1\nExperimentalFieldWide=1\n"
-                    + "ExperimentalFieldActors=1\nJournal=1\nNavigationMap=1\nMovementSpeedPercent=200\n");
+            writeDefault(dir, "foundation.ini", FOUNDATION_DEFAULTS);
             return rom.toString();
         });
     }
