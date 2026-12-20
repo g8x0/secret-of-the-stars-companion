@@ -92,12 +92,6 @@ diff --git a/runner/src/snes/bridge_task_helpers.inc b/runner/src/snes/bridge_ta
 diff --git a/runner/src/snes/cart.c b/runner/src/snes/cart.c
 --- a/runner/src/snes/cart.c
 +++ b/runner/src/snes/cart.c
-@@ -1,4 +1,4 @@
--#include <stdio.h>
-+﻿#include <stdio.h>
- #include <stdlib.h>
- #include <string.h>
- #include <stdint.h>
 @@ -150,6 +150,23 @@ uint8_t *cart_getRomPtr(Cart *cart, uint8_t bank, uint16_t adr) {
            adr < 0x8000 && cart->ramSize > 0) return NULL;
        uint8_t canonical = bank & 0x7f;
@@ -122,60 +116,6 @@ diff --git a/runner/src/snes/cart.c b/runner/src/snes/cart.c
        off = ((uint32_t)canonical << 15) | (adr & 0x7fff);
        break;
      }
-@@ -179,7 +196,7 @@ uint8_t *cart_getRomPtr(Cart *cart, uint8_t bank, uint16_t adr) {
-     }
- case CART_CX4: {
-       /* Cx4 carts are LoROM. The $6000-$7FFF window in banks $00-$3F/$80-$BF
--       * belongs to the coprocessor, not the ROM — return NULL so callers route
-+       * belongs to the coprocessor, not the ROM â€” return NULL so callers route
-        * it through cart_read/cart_write. */
-       uint8_t canonical = bank & 0x7f;
-       if (adr < 0x8000 && canonical < 0x40) return NULL;
-@@ -193,7 +210,7 @@ case CART_CX4: {
-       if (cart_is_sdd1_window(cart, bank, adr))
-         return NULL;
-       /* S-DD1 carts are LoROM. The $4800-$4807 window in banks $00-$3F/$80-$BF
--       * belongs to the decompression chip, not the ROM — return NULL so callers
-+       * belongs to the decompression chip, not the ROM â€” return NULL so callers
-        * route it through cart_read/cart_write. */
-       if (bank >= 0xC0 && bank <= 0xFF) {
-         /* MMC banking for banks C0-FF via $4804-$4807. Resolve to the linear
-@@ -263,7 +280,7 @@ case CART_CX4:
-       if (cart_is_cx4_window(cart, bank, adr))
-         return cx4_read(cart->cx4, adr);
-       /* While the DSP owns the bus, a CPU read of the vector area returns Cx4
--       * IO instead of ROM — that is how the coprocessor overrides the vectors. */
-+       * IO instead of ROM â€” that is how the coprocessor overrides the vectors. */
-       if (cx4_owns_bus(cart->cx4) && (bank & 0x7f) == 0x00 &&
-           adr >= 0xffc0)
-         return cx4_read_vector_override(cart->cx4, adr);
-@@ -285,7 +302,7 @@ case CART_CX4:
-        * MMC pages ($4804-$4807) exactly like bsnes SDD1::read, regardless of
-        * whether decompression is active. The plain LoROM mapping is WRONG here
-        * for addresses below $8000 (e.g. bridge palette DMA source FD:5419
--       * resolves to MMC offset $3D5419, not LoROM $1ED419) — using it corrupts
-+       * resolves to MMC offset $3D5419, not LoROM $1ED419) â€” using it corrupts
-        * CGRAM palettes loaded from these banks. */
-       if (bank >= 0xc0 && cart->sdd1)
-         return sdd1_mmc_read(cart->sdd1, ((uint32_t)bank << 16) | adr);
-@@ -300,7 +317,7 @@ case CART_CX4:
-       /* The second CPU-visible view of Game Pak RAM: banks $00-$3F/$80-$BF,
-        * $6000-$7FFF is an 8 KB mirror of the first 8 KB at $70:0000. Star Fox
-        * reaches its RAM only through the $70-$71 banks, so this window went
--       * unmapped and every read here answered 0 — which is not "open bus", it
-+       * unmapped and every read here answered 0 â€” which is not "open bus", it
-        * is a wrong value the guest cannot distinguish from real data. Yoshi's
-        * Island keeps its player state, joypad snapshot and OAM allocator here
-        * (its own disassembly spells the mapping `$6000 -> $7FFF = $700000 ->
-@@ -384,7 +401,7 @@ static uint8_t cart_readLorom(Cart* cart, uint8_t bank, uint16_t adr) {
-   if (rom) {
-     return *rom;
-   }
--  /* Out-of-range cart read. No printf — the ring buffer is the
-+  /* Out-of-range cart read. No printf â€” the ring buffer is the
-    * channel. cpu_trace_offrails dumps trace at hit#1 + every 64th
-    * so we see the chain WITHOUT million-line stderr floods. */
-   cpu_trace_offrails("cart_readLorom", (uint32_t)bank << 16 | adr);
 diff --git a/runner/src/snes/interp_bridge.c b/runner/src/snes/interp_bridge.c
 --- a/runner/src/snes/interp_bridge.c
 +++ b/runner/src/snes/interp_bridge.c

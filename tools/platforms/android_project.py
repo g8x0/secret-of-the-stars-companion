@@ -46,8 +46,8 @@ include ':app'
     package_suffix = '.preview' if has_phone_tools else ('.setupdev' if local_module else '')
     local_flag = 'true' if local_module else 'false'
     toolchain_flag = 'true' if has_phone_tools else 'false'
-    version_code = 15 if has_phone_tools else 1
-    version_name = '0.1-preview.15' if has_phone_tools else '0.1-preview'
+    version_code = 16 if has_phone_tools else 1
+    version_name = '0.1-preview.16' if has_phone_tools else '0.1-preview'
     argument_list = ', '.join(quote(value) for value in arguments)
     (app / 'build.gradle').write_text(f'''plugins {{ id 'com.android.application' }}
 

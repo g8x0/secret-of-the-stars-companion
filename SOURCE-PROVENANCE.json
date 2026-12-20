@@ -275,7 +275,7 @@
   "task_collection494_handoff_sha256": "16e752e4cc45165813d2fa5904c7c5f3bc8fcdf3031c4f4686c81ec1f06080e5",
   "whole_expansion497_handoff_sha256": "3e783976fedbe7451139ba1e7a3d8cfc1b643f8d9dd8e643710bed1daf826374",
   "source_stage": 140,
-  "public_helper_sha256": "7ea1a1961fc53187555e4041745f4960d00e3cde0f01c7bda028e48286c76045",
+  "public_helper_sha256": "b044ad107a262735a24077ae17a984604d6be89aa3df2f3560a87ce03a16a945",
   "ordered_runtime_patch_count": 98,
   "runtime_extension_count": 67,
   "native_poll_service506_sha256": "c0497f7b39f25503a595af3fc2f720909a89963d569ee84ef25592f5513b3be6",
@@ -785,6 +785,6 @@
   "host_pacing_patch_sha256": "17d5f7b924b9069d528174302052213d1c2c0ccd8aef4610bf0b31a28204c14e",
   "pacing_late_continue_patch_sha256": "17d5f7b924b9069d528174302052213d1c2c0ccd8aef4610bf0b31a28204c14e",
   "pacing_late_continue_source_binding_sha256": "83f6f5c4f82f2ec2e5a5b72e51369e4a6188b133a6e320f9f8c8739c766c25fc",
-  "interpreter_fast_checks_patch_sha256": "8c082a0eaacdc14805f1a2a169c673e9bdb59a6377473cdb77825a2ecc9161a5",
-  "interpreter_fast_checks_source_binding_sha256": "0c857bffe4b8f9413c8adbcf59736cc5e2e874d2eae00acdf30335ef7f66fdd7"
+  "interpreter_fast_checks_patch_sha256": "2e8b6c9ecd736f464a002ca06e2df3f849bbf6b321aef811a4b184c49c39e6b2",
+  "interpreter_fast_checks_source_binding_sha256": "2eb793be3a11ea9e184e51b1965af4da060eb8538730b7e239a462adea34784c"
 }

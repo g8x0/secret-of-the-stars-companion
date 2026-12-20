@@ -1,6 +1,6 @@
 {
   "name": "runtime-interpreter-fast-checks",
-  "patch_sha256": "8c082a0eaacdc14805f1a2a169c673e9bdb59a6377473cdb77825a2ecc9161a5",
+  "patch_sha256": "2e8b6c9ecd736f464a002ca06e2df3f849bbf6b321aef811a4b184c49c39e6b2",
   "applies_to_runtime_pin": "7931b53c4968d9cf3fffeabf3e7f5f21d2ecf3a0",
   "applies_after_full_ordered_patch_set": true,
   "chain_note": "interp_bridge.c, the three bridge .inc files and recompiler/v2/task_parent_member_sources.py follow their final identities in the full ordered set; no earlier runtime patch touches runner/src/snes/cart.c, so the pinned donor file is its direct predecessor.",
@@ -27,8 +27,8 @@
     },
     "runner/src/snes/cart.c": {
       "predecessor_sha256": "b3ef35b9b7029e6d61384784bf6530f9e66072c9e37675aa701d0c203433e414",
-      "final_sha256": "51c05b99ce82faac8bf9e528d62eb2540e441d76d4da01416139c29e41fe5faf",
-      "normalized_final_sha256": "a5535f146b4abb4a7e638b7fa25da832e9cfada97400886cd53cbb40cd76adf8"
+      "final_sha256": "cfc9573ed9c8bc921a1b41e3275dd5f62dc7c80baff1b7270ca260c4ed70c7fe",
+      "normalized_final_sha256": "3e5e999a8a650e4d876fd94d7ea74d11d678a8ab6761e74510cf3845f2cb89bb"
     },
     "runner/src/snes/interp_bridge.c": {
       "predecessor_sha256": "2b3a09f60dd7401415f4647493dcb8561630553dba395a35f0ea3dea0d2cea91",
