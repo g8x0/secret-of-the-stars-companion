@@ -9,7 +9,8 @@
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <AssemblyName>Secret of the Stars Companion</AssemblyName>
     <RootNamespace>SecretOfTheStars.Companion</RootNamespace>
-    <Version>0.3.10</Version>
+    <Version>0.4.0</Version>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <ApplicationIcon>Assets/sots-companion.ico</ApplicationIcon>
     <PublishSingleFile>true</PublishSingleFile>
     <SelfContained>true</SelfContained>
@@ -17,4 +18,13 @@
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
     <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
   </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Companion.Launcher.Core" Version="[0.17.1]" />
+    <PackageReference Include="Companion.Launcher.Windows" Version="[0.17.1]" />
+    <PackageReference Include="Companion.Launcher.Input" Version="[0.17.1]" />
+    <PackageReference Include="Companion.Launcher.RetroAchievements" Version="[0.17.1]" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Remove="android/**;desktop/**" />
+  </ItemGroup>
 </Project>

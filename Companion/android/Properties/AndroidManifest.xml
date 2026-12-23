@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- No permissions: the ROM comes through Android's own picker and nothing goes online. -->
+  <uses-feature android:glEsVersion="0x00020000" android:required="true" />
+  <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+  <uses-feature android:name="android.hardware.gamepad" android:required="false" />
+  <!-- The setup tools are programs, so Android has to unpack them (extractNativeLibs). -->
+  <application android:allowBackup="false" android:label="Secret of the Stars" android:icon="@mipmap/sots_launcher"
+      android:roundIcon="@mipmap/sots_launcher" android:appCategory="game" android:supportsRtl="true" android:extractNativeLibs="true">
+    <activity android:name="org.secretstars.companion.GameActivity" android:process=":game" android:exported="false"
+        android:theme="@style/GameTheme" android:screenOrientation="sensorLandscape"
+        android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|uiMode|navigation|density" />
+  </application>
+</manifest>

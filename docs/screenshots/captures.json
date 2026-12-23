@@ -1,5 +1,5 @@
 {
-  "scope": "Six actual owner-requested documentation captures. World/battle/Hotkeys retain025/031 scope; guide and map are genuine native044 final1920x1080 window captures; Enhancements is Companion035/native036. No mockups, resized screenshots or replacement artwork.",
+  "scope": "Six actual owner-requested documentation captures. World/battle retain025/031 scope; guide and map are genuine native044 final1920x1080 window captures; Enhancements and Hotkeys are Companion040. No mockups, resized screenshots or replacement artwork.",
   "captures": {
     "docs/screenshots/widescreen-world.png": {
       "title": "Wider world, including original vehicles",
@@ -39,32 +39,25 @@
     },
     "docs/screenshots/companion-enhancements.png": {
       "title": "Choose your own pace",
-      "sha256": "e4d45aee930efb93f787621a9132592837581c0217de16dcd6ac4e0a7eb746f1",
+      "sha256": "a2dddc22195384fbdee3467d536034db5c0c3250b2c15df24b34a63c44478b19",
       "dimensions": [
         1136,
-        799
+        839
       ],
-      "application_version": "Companion0.3.5",
-      "application_sha256": "eb6876c3b5bdcadfa51686bf7ec59c231d29ab0b89d067c5a3aa85f82d086adc",
-      "source_receipt_sha256": "2793fd8c9a0abfb99fae041266faf491b1c9f6cf477743d1b402b212755ff37d",
-      "native_version": "0.3.6",
-      "native_sha256": "b9ebdf8920e6a39e47235f82b1e0f848a49875ffacfccec5a54f0a78163a1cbd",
-      "native_source_receipt_sha256": "98f3759c6c2ab9ff8d32c7dbf4b7a5e4134569a8a9401652aa4c2200a1e331bb",
-      "caption": "Separate XP and gold modifiers range from 100% to 1000%; held ordinary movement boost ranges from 100% to 300%. Companion 0.3.5 adds a 0\u2013100% ordinary random encounter modifier for native 0.3.6: default 100 keeps the original check and 0 disables qualified random battles, while scripted battles remain enabled. Reduced values scale integer threshold bins, not an exact campaign fight frequency. These are example settings from an isolated profile (275% XP, 350% gold, 250% movement); random encounters are shown at the original 100%.",
-      "capture_proof": "local/evidence/encounter-rate-20261011/companion-tests/y/isolated-ui-current/report.json",
-      "capture_proof_sha256": "d44430353ca71755eff4abc87114fe48c4feaff40d97825357427e2715dd8edb",
-      "capture_scope": "Actual Windows Forms capture, copied1:1 with no resizing or reconstruction; other five images retain their historical versions."
+      "application_version": "Companion0.4.0",
+      "caption": "Separate XP and gold rates go from 100% to 1000%, movement boost from 100% to 300%. The random encounter rate goes from 0% to 100%: 100 keeps the original check and 0 turns ordinary random battles off, while story battles stay. Example settings.",
+      "capture_scope": "Actual Windows Companion window, drawn by its own smoke test, with no resizing."
     },
     "docs/screenshots/companion-hotkeys.png": {
       "title": "Keyboard and controller hotkeys",
-      "sha256": "28a3a33763596758cb8ea0dba4356e92c5cf2251932d8ec71ae77952254e6489",
+      "sha256": "99646599e3b8f9ae7cfdf4584d06fc3354a0d5b314d1b5739da6fe45629d502c",
       "dimensions": [
         1136,
-        799
+        839
       ],
-      "application_version": "Companion0.3.1",
-      "application_sha256": "c644b4f27b7c8763aff490ad6f2a85e30930fd4e94fe2d18c4831d5ddf8129a7",
-      "caption": "Assign fullscreen, HUD, journal, movement boost, checkpoints and more to keyboard/controller actions. Fast-forward supports hold or toggle. These are example custom bindings; game-button mapping has its own Controls page."
+      "application_version": "Companion0.4.0",
+      "caption": "Fast-forward, movement boost, HUD, journal, map, checkpoints and more, on the keyboard here and on the Controller page. Fast-forward can be held or toggled. Example settings.",
+      "capture_scope": "Actual Windows Companion window, drawn by its own smoke test, with no resizing."
     },
     "docs/screenshots/navigation-map.png": {
       "title": "Position, towns and your selected guide destination",

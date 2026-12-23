@@ -1,4 +1,4 @@
-# Current release — native 0.5.14 / Companion 0.3.10
+# Current release — native 0.5.14 / Companion 0.4.0
 
 The feature-complete playable port includes the native execution backend, full story guide and Current advice, configurable controls, reward/travel options, enhanced original pixels and guarded widescreen scenery/actors. This update fixes battle-effect widescreen, screen-shake seams and battle-menu slide speed. Achievements now come from the official RetroAchievements set in Casual mode ([how it works](docs/RETROACHIEVEMENTS.md)). [Release notes and known limits](docs/RELEASE-0.5.14.md); [0.5.14.4 performance and RecompLauncher update](docs/RELEASE-0.5.14.4.md); [0.5.14.5 RetroAchievements](docs/RELEASE-0.5.14.5.md); [0.5.14.6 speedups](docs/RELEASE-0.5.14.6.md).
 
@@ -6,9 +6,9 @@ Native execution is enabled by default with automatic guarded interpreter fallba
 
 Further work is driven by concrete player bugs and newly observed failures. Existing qualified cases and the enemy sweep stay closed unless an affected change warrants a focused check. HD replacement art, MSU work and CPU experiments remain deferred.
 
-## Planned platforms
+## Platforms
 
-Linux and Android development builds have started. [Build preparation and limits](docs/PLATFORMS.md). Android includes original touch-control source following the familiar SNES layout, ROM import and a persistent overlay hide/show option for controllers. Neither platform has a released or gameplay-qualified binary yet.
+Windows, Linux x86-64 and Android ARM64 use the same Companion and build the game on the player's own machine. [Platform notes and what was checked](docs/PLATFORMS.md). The Linux AppImage and the Android app still need reports from real devices.
 
 ---
 

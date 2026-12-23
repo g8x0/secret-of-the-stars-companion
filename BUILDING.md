@@ -1,6 +1,6 @@
 # Developer builds on Windows
 
-Current package: **0.5.14.6**, native **0.5.14 / Companion 0.3.10**.
+Current package: **0.5.14.7**, native **0.5.14 / Companion 0.4.0**.
 [Current scope and focused checks](docs/NATIVE-PROGRESS-0.5.12.md).
 
 This repository is a source snapshot. Source-first Companion can build the native
@@ -239,12 +239,18 @@ qualify gameplay, campaign coverage, performance under pacing or audio.
 
 ## Build Companion separately
 
-Install the .NET 8 SDK on Windows, then:
+Install the .NET 8 SDK or newer on Windows. The Companion uses the
+[Companion launcher kit](https://github.com/rages4calm/companion-launcher) 0.17.1: clone it as
+`CompanionLauncher` beside this repository's parent folder, or pass its `packages` folder with
+`--kit-packages`. Then:
 
 ```powershell
 python tools/build_public_companion.py
 .\"Start Secret of the Stars Companion.cmd"
 ```
+
+`--sdl3 <SDL3.dll>` puts SDL3 3.4.10 beside the program, which the Controller page needs to show
+connected controllers. For Linux and Android see [docs/PLATFORMS.md](docs/PLATFORMS.md).
 
 Optional fresh GUI folders can be selected independently:
 
@@ -264,32 +270,19 @@ Windows x64 application, retains .NET/MIT notices and records a
 8.0.27. The CMD checks the exact recorded EXE before opening Setup; you can also
 open that EXE directly with `--root <repository>`.
 
-In **Setup**, select your supported original ROM, then build the native
-foundation or adopt a prior source-build receipt. The ROM is read and hashed;
-it is never copied into the source tree. Build diagnostics stay under ignored
-`local/`, and cancellation preserves prior builds and selected profiles.
-Adoption creates a fresh profile with autosave disabled and no owner saves.
-**Play** starts at the title; **Resume** accepts an explicitly selected checkpoint
-from that profile and launches a protected copy. Compilation status stays
-visible; adoption does not turn a build into a gameplay-qualified release.
+In **Game setup**, choose your supported original ROM; setup then builds the game. The ROM is read
+and hashed, never copied into the source tree. Build logs stay under ignored `local/`, and cancelling
+keeps earlier builds and profiles. **Play** starts at the title. **Resume** hands the game a copy of
+the newest checkpoint, or the one you choose. A build stays marked compiled, not gameplay-qualified.
 
-In **Controls**, edit the single player's keyboard and controller game buttons.
-**Hotkeys** supports keyboard names/modifier chords, controller buttons/chords,
-explicit `None`, and all twenty save/load checkpoint slots. Enable hold/toggle
-fast-forward there. **Enhancements** exposes independent XP/gold rates (100Ã¢â‚¬â€œ1000%)
-and movement boost (100Ã¢â‚¬â€œ300%). Companion 0.3.5 also exposes
-**Random encounter rate (%)** from 0 to 100 for native 0.3.6 or later. Default 100
-keeps the original ordinary check; 0 disables qualified random battles, while
-scripted battles retain their separate path. Reduced values scale integer
-threshold bins, not an exact campaign frequency. Original View forces 100 for
-that launch without rewriting the profile. Defaults are Tab/R2 for fast-forward
-and Left
-Shift/L2 for movement. Explicit existing mappings take priority. Unsupported
-scripted movement retains original pace. Changing settings requires the game
-to be closed; Apply validates changed bindings and backs up edited files.
+**Keyboard** and **Controller** map the game buttons; **Hotkeys** and **Save slots** hold the shortcuts
+and all twenty checkpoint slots. **Enhancements** has XP and gold rates (100-1000%), movement boost
+(100-300%) and **Random encounter rate** (0-100%; 100 is the original check, 0 turns ordinary random
+battles off, story battles stay). Original View uses 100 for that launch without changing your setting.
+Defaults are Tab/R2 for fast-forward and Left Shift/L2 for movement. Settings save as you change them
+while the game is closed.
 
-Companion 0.3.0 also offers **Update selected profile** and **Use previous profile**
-in Setup. Update clones settings/saves into a new profile; the previous folder
+An update and **Go back to the previous build** (Tools) are in the Companion too. An update clones settings/saves into a new profile; the previous folder
 is retained, and selection changes atomically after verification. Rollback
 selects the retained earlier profile and preserves newer progress separately.
 Different native executables require declared compatible checkpoint/SRAM formats

@@ -8,7 +8,9 @@ namespace SecretOfTheStars.Companion.Core;
 
 public static class ProfileService
 {
-    private const string GameName = "SecretOfTheStarsSNESRecomp";
+    private const string GameName = PublicSetupService.GameName;
+    private static readonly string GameExe = PublicSetupService.GameExe;
+    internal static readonly string DefaultRenderer = OperatingSystem.IsWindows() ? "direct3d11" : "opengl";
     private const string RomHash = "7da4a3cfa5de4bb4722a6e2a42c26aae322b5e668f1645d8c870fb99e6080600";
     private static readonly StringComparer Paths = OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
 
@@ -22,9 +24,9 @@ public static class ProfileService
         foreach (var name in new[] { "config.ini", "foundation.ini", "keybinds.ini", "controls-v2.done", "presentation-vsync-v1.done" })
             Track(files, Path.Combine(profile, name));
         Track(files, Path.Combine(root, "local", "evidence", "build-receipt.json"));
-        Track(files, Path.Combine(root, "local", "native-proof", GameName, "build", GameName + ".exe"));
+        Track(files, Path.Combine(root, "local", "native-proof", GameName, "build", GameExe));
         Track(files, Path.Combine(root, "local", "inputs", "clean-usa.sfc"));
-        Track(files, Path.Combine(profile, GameName + ".exe"));
+        Track(files, Path.Combine(profile, GameExe));
         Track(files, Path.Combine(profile, PublicSetupService.ManifestName));
         if (files[Path.Combine(profile, PublicSetupService.ManifestName)].Exists)
         {
@@ -32,7 +34,7 @@ public static class ProfileService
             var receiptPath = PublicSetupService.RequireInside(source.ReceiptPath, Path.Combine(root, "local", "source-builds"));
             PublicSetupService.RejectLinkedPath(source.RomPath);
             Track(files, receiptPath); Track(files, Path.GetFullPath(source.RomPath));
-            Track(files, Path.Combine(Path.GetDirectoryName(receiptPath)!, "build", GameName + ".exe"));
+            Track(files, Path.Combine(Path.GetDirectoryName(receiptPath)!, "build", GameExe));
         }
         foreach (var script in new[] { "Start-Foundation.ps1", "Start-LikadoPreview.ps1", "Start-HdMenuPreview.ps1" })
             Track(files, Path.Combine(root, "tools", script));
@@ -53,7 +55,9 @@ public static class ProfileService
 
     public static bool IsGameRunning(ProfileSnapshot snapshot)
     {
-        var installed = Path.Combine(snapshot.ProfileDirectory, GameName + ".exe");
+        var installed = Path.Combine(snapshot.ProfileDirectory, GameExe);
+        if (PhoneGame.Host is { } phone) return phone.Running;
+        if (OperatingSystem.IsLinux()) return RunsOnLinux(installed);
         foreach (var process in Process.GetProcessesByName(GameName))
         {
             using (process)
@@ -71,6 +75,18 @@ public static class ProfileService
                 catch (NotSupportedException) { return true; }
             }
         }
+        return false;
+    }
+
+    /// <summary>Whether any process runs the program at this path. Another user's processes cannot be read and are not ours.</summary>
+    private static bool RunsOnLinux(string program)
+    {
+        foreach (var process in Process.GetProcesses())
+            using (process)
+            {
+                try { if (new FileInfo($"/proc/{process.Id}/exe").LinkTarget == program) return true; }
+                catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }
+            }
         return false;
     }
 
@@ -203,7 +219,7 @@ public static class ProfileService
         if (IsGameRunning(snapshot)) throw new InvalidOperationException("This profile's game is already running.");
         var refreshed = Load(snapshot.RootDirectory, snapshot.ProfileDirectory);
         if (!refreshed.Readiness.Ready) throw new InvalidOperationException(refreshed.Readiness.Message);
-        if (snapshot.Files[Path.Combine(snapshot.ProfileDirectory, PublicSetupService.ManifestName)].Exists)
+        if (PhoneGame.Host is not null || snapshot.Files[Path.Combine(snapshot.ProfileDirectory, PublicSetupService.ManifestName)].Exists)
             return BuildSourceLaunch(snapshot, request);
         var script = request.Mode switch
         {
@@ -260,6 +276,7 @@ public static class ProfileService
 
     private static bool SupportsFoundationVersion(string profile, IReadOnlyDictionary<string, FileIdentity> files, Version minimum)
     {
+        if (PhoneGame.Host is { } phone) return Version.TryParse(phone.Version, out var built) && built >= minimum;
         try
         {
             string? version;
@@ -292,16 +309,19 @@ public static class ProfileService
         if (request.Mode != LaunchMode.Resume && request.SavePath is not null) throw new ArgumentException("A checkpoint is accepted only for explicit Resume.");
         if (request.Mode is LaunchMode.HdMenuPreview or LaunchMode.WidescreenPreview)
             throw new InvalidOperationException("Private scene previews are not part of public setup. Set the optional presentation choices in Display, then start at the title.");
-        var source = PublicSetupService.ReadProfile(snapshot.ProfileDirectory);
-        var start = new ProcessStartInfo(Path.Combine(snapshot.ProfileDirectory, GameName + ".exe"))
+        var rom = PhoneGame.Host?.RomPath ?? PublicSetupService.ReadProfile(snapshot.ProfileDirectory).RomPath;
+        var start = new ProcessStartInfo(Path.Combine(snapshot.ProfileDirectory, GameExe))
         {
             WorkingDirectory = snapshot.ProfileDirectory, UseShellExecute = false, CreateNoWindow = true,
             RedirectStandardOutput = true, RedirectStandardError = true
         };
-        foreach (var argument in new[] { "--no-launcher", "--rom", source.RomPath }) start.ArgumentList.Add(argument);
+        foreach (var argument in new[] { "--no-launcher", "--rom", rom }) start.ArgumentList.Add(argument);
         foreach (var key in start.Environment.Keys.Where(k => k.StartsWith("SNESRECOMP_", StringComparison.OrdinalIgnoreCase)).ToArray()) start.Environment.Remove(key);
-        var windows = Environment.GetEnvironmentVariable("SystemRoot") ?? Environment.GetFolderPath(Environment.SpecialFolder.Windows);
-        start.Environment["PATH"] = Path.Combine(windows, "System32") + ";" + windows;
+        if (OperatingSystem.IsWindows())
+        {
+            var windows = Environment.GetEnvironmentVariable("SystemRoot") ?? Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+            start.Environment["PATH"] = Path.Combine(windows, "System32") + ";" + windows;
+        }
         if (request.Mode == LaunchMode.OriginalView)
         {
             foreach (var enhancement in new[] { "BATTLE_INFO", "ENHANCED_PIXELS", "WIDE", "WIDE_ACTORS", "FAST_MENUS", "JOURNAL", "NAVIGATION_MAP", "NAVIGATION_MAP_OBJECTIVE", "NATIVE_CLEAR", "NATIVE_COLUMNS", "HD_MENU_FRAMES" })
@@ -347,6 +367,7 @@ public static class ProfileService
 
     private static ReadinessInfo CheckReadiness(string root, string profile, IReadOnlyDictionary<string, FileIdentity> files)
     {
+        if (PhoneGame.Host is { } phone) return phone.Problem() is { } problem ? new(false, problem) : new(true, "Ready to play.");
         try
         {
             var sourceManifest = files[Path.Combine(profile, PublicSetupService.ManifestName)];
@@ -356,7 +377,7 @@ public static class ProfileService
                 var build = PublicSetupService.CheckBuild(root, source.ReceiptPath);
                 if (files[build.ReceiptPath].Sha256 != source.ReceiptSha256 || build.ExecutableSha256 != source.ExecutableSha256)
                     return new(false, "Source build receipt changed. Existing profile and saves are preserved; adopt a new build through Setup.");
-                var installedSource = files[Path.Combine(profile, GameName + ".exe")];
+                var installedSource = files[Path.Combine(profile, GameExe)];
                 if (!installedSource.Exists || installedSource.Sha256 != source.ExecutableSha256)
                     return new(false, "Source profile executable differs from its recorded compilation.");
                 var ownedRom = files[Path.GetFullPath(source.RomPath)];
@@ -368,12 +389,12 @@ public static class ProfileService
             if (!receipt.Exists) return new(false, "Foundation build receipt is missing.");
             using var document = JsonDocument.Parse(receipt.Bytes);
             var expected = document.RootElement.GetProperty("release_executable_sha256").GetString();
-            var binary = files[Path.Combine(root, "local", "native-proof", GameName, "build", GameName + ".exe")];
+            var binary = files[Path.Combine(root, "local", "native-proof", GameName, "build", GameExe)];
             if (!binary.Exists || !binary.Sha256.Equals(expected, StringComparison.OrdinalIgnoreCase)) return new(false, "Foundation binary differs from the qualified receipt.");
             var rom = files[Path.Combine(root, "local", "inputs", "clean-usa.sfc")];
             if (!rom.Exists || rom.Sha256 != RomHash) return new(false, "Supported local clean USA ROM is missing or differs from its verified hash.");
             if (!files[Path.Combine(root, "tools", "Start-Foundation.ps1")].Exists) return new(false, "Foundation launch helper is missing.");
-            var installed = files[Path.Combine(profile, GameName + ".exe")];
+            var installed = files[Path.Combine(profile, GameExe)];
             if (installed.Exists && !installed.Sha256.Equals(expected, StringComparison.OrdinalIgnoreCase))
             {
                 var known = document.RootElement.TryGetProperty("previous_release_executable_sha256", out var previous) &&
@@ -393,7 +414,7 @@ public static class ProfileService
         {
         Fullscreen = Bool(config.Get("Graphics", "Fullscreen"), false), WindowScale = Number(config.Get("Graphics", "WindowScale"), 4),
         WindowSize = config.Get("Graphics", "WindowSize") ?? "Auto", DisplayAspect = config.Get("Graphics", "DisplayAspect") ?? "4:3",
-        VSync = Bool(config.Get("Graphics", "VSync"), true), Renderer = config.Get("Graphics", "Renderer") ?? "direct3d11",
+        VSync = Bool(config.Get("Graphics", "VSync"), true), Renderer = config.Get("Graphics", "Renderer") ?? DefaultRenderer,
         NoSpriteLimits = Bool(config.Get("Graphics", "NoSpriteLimits"), false), EnableAudio = Bool(config.Get("Sound", "EnableAudio"), true),
         Volume = Number(config.Get("Sound", "Volume"), 70), EnableGamepad = Bool(config.Get("GamepadMap", "EnableGamepad1"), true),
         EnableGamepad2 = Bool(config.Get("GamepadMap", "EnableGamepad2"), false), Deadzone = Number(config.Get("GamepadMap", "GamepadDeadzone"), 3277),
@@ -493,8 +514,8 @@ public static class ProfileService
             if(text is null || text.IndexOfAny(new[]{'\r','\n','\0'})>=0) throw new ArgumentException("Display settings must be single values.");
         if (value.Volume != old.Volume && value.Volume is < 0 or > 100) throw new ArgumentException("Volume must be 0 to 100.");
         if (value.Deadzone != old.Deadzone && value.Deadzone is < 0 or > 32767) throw new ArgumentException("Controller deadzone must be 0 to 32767 raw units.");
-        if (value.Renderer != old.Renderer && value.Renderer is not ("direct3d11" or "opengl" or "software"))
-            throw new ArgumentException("Choose Direct3D 11, OpenGL or software rendering.");
+        if (value.Renderer != old.Renderer && value.Renderer is not ("direct3d11" or "opengl" or "software") || value.Renderer != old.Renderer && value.Renderer == "direct3d11" && !OperatingSystem.IsWindows())
+            throw new ArgumentException(OperatingSystem.IsWindows() ? "Choose Direct3D 11, OpenGL or software rendering." : "Choose OpenGL or software rendering.");
         if (value.Renderer is null || value.Renderer.IndexOfAny(new[] { '\r', '\n', '\0' }) >= 0) throw new ArgumentException("Renderer must be a single setting value.");
         if (value.XpMultiplierPercent != old.XpMultiplierPercent && value.XpMultiplierPercent is < 100 or > 1000) throw new ArgumentException("XP rate must be 100 to 1000 percent.");
         if (value.GoldMultiplierPercent != old.GoldMultiplierPercent && value.GoldMultiplierPercent is < 100 or > 1000) throw new ArgumentException("Gold rate must be 100 to 1000 percent.");

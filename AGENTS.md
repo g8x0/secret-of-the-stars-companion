@@ -1,6 +1,6 @@
 # Secret of the Stars — public source instructions
 
-This checkout is the public native0.5.14 / Companion0.3.10 source snapshot.
+This checkout is the public native0.5.14 / Companion0.4.0 source snapshot.
 Start with README.md, BUILDING.md, CONTRIBUTING.md and SOURCE-PROVENANCE.json.
 Dated handoffs and validation documents describe their recorded versions;
 they are not instructions to recreate completed experiments or private runs.
@@ -25,7 +25,9 @@ fixtures, flags, coordinates, art roles, call owners or callee exit facts.
 ## Build and preserve behavior
 
 Use tools/build_public_foundation.py with an owned supported clean USA ROM and
-the toolchain in BUILDING.md. Use tools/build_public_companion.py for the launcher.
+the toolchain in BUILDING.md. Use tools/build_public_companion.py for the Windows launcher and
+docs/PLATFORMS.md for Linux and Android. The launcher is built on the Companion launcher kit;
+never use or package recomp-ui.
 Build into fresh ignored directories. The public helper verifies the pinned
 runtime, ordered patches and authored inputs; preserve unexpected cache edits
 instead of resetting or overwriting them.

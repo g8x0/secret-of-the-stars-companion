@@ -26,13 +26,13 @@ Browse 42 pages in 14 sections through the ending. This page explains bringing C
 
 ![Actual choose your own pace](screenshots/companion-enhancements.png)
 
-Separate XP and gold modifiers range from 100% to 1000%; held ordinary movement boost ranges from 100% to 300%. Companion 0.3.5 adds a 0–100% ordinary random encounter modifier for native 0.3.6: default 100 keeps the original check and 0 disables qualified random battles, while scripted battles remain enabled. Reduced values scale integer threshold bins, not an exact campaign fight frequency. These are example settings from an isolated profile (275% XP, 350% gold, 250% movement); random encounters are shown at the original 100%. Apply/Revert manage pending changes; Original View preserves the saved encounter choice. [Encounter setting and limits](FOUNDATION-ENCOUNTER-RATE-2026-10-11.md).
+Separate XP and gold rates go from 100% to 1000%, movement boost from 100% to 300%. The random encounter rate goes from 0% to 100%: 100 keeps the original check and 0 turns ordinary random battles off, while story battles stay. Example settings. Original View keeps your saved encounter choice. [Encounter setting and limits](FOUNDATION-ENCOUNTER-RATE-2026-10-11.md).
 
 ## Keyboard and controller hotkeys
 
 ![Actual keyboard and controller hotkeys](screenshots/companion-hotkeys.png)
 
-Assign fullscreen, HUD, journal, movement boost, checkpoints and more to keyboard/controller actions. Fast-forward supports hold or toggle. These are example custom bindings; game-button mapping has its own Controls page.
+Fast-forward, movement boost, HUD, journal, map, checkpoints and more, on the keyboard here and on the Controller page. Fast-forward can be held or toggled. Example settings.
 
 [Build from your own ROM](../BUILDING.md) · [Current encounter implementation and validation limits](FOUNDATION-ENCOUNTER-RATE-2026-10-11.md) · [Capture hashes and provenance](screenshots/captures.json).
 

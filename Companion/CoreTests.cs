@@ -93,6 +93,11 @@ internal static class CoreTests
         File.Delete(Path.Combine(copy, "fixture-resume.state"));
         File.AppendAllText(extra, "changed copied test checkpoint");
         Refused(() => ProfileService.BuildLaunch(snapshot, new(LaunchMode.Resume, extra)), "Resume rejects a checkpoint changed since it was listed.");
+        string launcherCopy = Path.Combine(output, "launcher profile");
+        Directory.CreateDirectory(Path.Combine(launcherCopy, "saves"));
+        foreach (string source in Directory.EnumerateFiles(owner)) File.Copy(source, Path.Combine(launcherCopy, Path.GetFileName(source)));
+        foreach (string source in Directory.EnumerateFiles(Path.Combine(owner, "saves"))) File.Copy(source, Path.Combine(launcherCopy, "saves", Path.GetFileName(source)));
+        GameAdapterTests.Run(root, launcherCopy, Check);
         Check(ownerBefore.OrderBy(x => x.Key).SequenceEqual(Hashes(owner).OrderBy(x => x.Key)), "Owner profile hashes remain unchanged after all copied-profile checks.");
         File.WriteAllText(Path.Combine(output, "report.json"), JsonSerializer.Serialize(new { passed = true, checks = checks.Count, cases = checks, copied_profile = copy, owner_files_preserved = ownerBefore }, new JsonSerializerOptions { WriteIndented = true }));
         return 0;

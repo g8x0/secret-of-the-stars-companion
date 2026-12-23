@@ -1,7 +1,7 @@
 {
   "snapshot_date": "2026-12-16",
   "native_version": "0.5.14",
-  "companion_version": "0.3.10",
+  "companion_version": "0.4.0",
   "runtime_repository": "https://github.com/RetroPortingToolKit/snesrecomp",
   "runtime_commit": "7931b53c4968d9cf3fffeabf3e7f5f21d2ecf3a0",
   "runtime_patch_sha256": "526f7d87b5cf736ce8b57da9db5f4435cce8d33ed1686a587a6a02ca66d73318",

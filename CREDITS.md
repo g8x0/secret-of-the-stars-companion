@@ -6,7 +6,8 @@
 Secret of the Stars Companion project, its game-specific native enhancements,
 Windows launcher integration, inspection/replay tools and development direction.
 
-The Companion adapts original MIT-licensed UI/navigation patterns from
+The Companion is built on the [Companion launcher kit](https://github.com/rages4calm/companion-launcher).
+It also adapts original MIT-licensed UI/navigation patterns from
 [EarthBound Companion](https://github.com/rages4calm/earthbound-companion).
 [Zelda Companion](https://github.com/rages4calm/zelda-companion)
 informed the launcher workflow and presentation goals. Another project's game

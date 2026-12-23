@@ -13,22 +13,25 @@
     }
   ],
   "prepare": {
-    "program": ["Secret of the Stars Companion.exe"],
+    "program": ["Secret of the Stars Companion.exe", "Secret-of-the-Stars-Linux-x64.AppImage"],
     "args": ["--recomplauncher-prepare", "--rom", "{input:game}"],
-    "label": "Building the game from your ROM (needs Git, Python, Rust, CMake, Ninja and Clang; see BUILDING.md)"
+    "label": "Building the game from your ROM (Windows needs Git, Python, Rust, CMake, Ninja and Clang, see BUILDING.md; Linux needs nothing else)"
   },
   "start": {
-    "program": ["Secret of the Stars Companion.exe"]
+    "program": ["Secret of the Stars Companion.exe", "Secret-of-the-Stars-Linux-x64.AppImage"]
   },
   "saves": [
     "{install}/local/companion-public/profiles",
-    "{install}/local/companion-public/setup.json"
+    "{install}/local/companion-public/setup.json",
+    "{data}/secret-of-the-stars/local/companion-public/profiles",
+    "{data}/secret-of-the-stars/local/companion-public/setup.json"
   ],
   "folders": {
-    "saves": [{ "path": "{install}/local/companion-public/profiles" }],
-    "logs": [{ "path": "{install}/local/companion-public/logs" }]
+    "saves": [{ "path": "{install}/local/companion-public/profiles" }, { "path": "{data}/secret-of-the-stars/local/companion-public/profiles" }],
+    "logs": [{ "path": "{install}/local/companion-public/logs" }, { "path": "{data}/secret-of-the-stars/local/companion-public/logs" }]
   },
   "system": {
-    "windows": { "version": "10" }
+    "windows": { "version": "10" },
+    "linux": { "glibc": "2.31" }
   }
 }

@@ -1,6 +1,6 @@
+using Companion.Launcher.Core;
 using System.Text.Json.Nodes;
 using System.Diagnostics;
-using System.Reflection;
 using System.Text.Json;
 using SecretOfTheStars.Companion.Core;
 
@@ -29,7 +29,7 @@ internal static class ProfileUpdateTests
         var originalBuild = Path.GetDirectoryName(actual.ReceiptPath)!;
         var receipt = Path.Combine(fixture, "source-build-receipt.json");
         File.Copy(actual.ReceiptPath, receipt);
-        File.Copy(Path.Combine(originalBuild, "build", PublicSetupService.GameName + ".exe"), Path.Combine(fixture, "build", PublicSetupService.GameName + ".exe"));
+        File.Copy(Path.Combine(originalBuild, "build", PublicSetupService.GameExe), Path.Combine(fixture, "build", PublicSetupService.GameExe));
         foreach (var name in new[] { "config.ini", "foundation.ini", "keybinds.ini" })
             if (File.Exists(Path.Combine(originalBuild, "profile", name))) File.Copy(Path.Combine(originalBuild, "profile", name), Path.Combine(fixture, "profile", name));
         var profile = PublicSetupService.AdoptBuild(isolated, receipt, romPath);
@@ -78,10 +78,10 @@ internal static class ProfileUpdateTests
         File.AppendAllText(config, "changed after load");
         Refused("Stale settings refuse update", () => ProfileUpdateService.UpdateCore(source, receipt, () => false));
         File.WriteAllBytes(config, source.Files[config].Bytes);
-        var native = Path.Combine(fixture, "build", PublicSetupService.GameName + ".exe");
+        var native = Path.Combine(fixture, "build", PublicSetupService.GameExe);
         using (var file = new FileStream(native, FileMode.Open, FileAccess.Write)) { file.Position = file.Length; file.WriteByte(0); }
         Refused("Modified target binary refuses before profile copy", () => ProfileUpdateService.UpdateCore(source, receipt, () => false));
-        File.Copy(Path.Combine(originalBuild, "build", PublicSetupService.GameName + ".exe"), native, true);
+        File.Copy(Path.Combine(originalBuild, "build", PublicSetupService.GameExe), native, true);
         File.AppendAllText(receipt, "\n");
         Refused("Modified source receipt refuses update", () => ProfileUpdateService.UpdateCore(source, receipt, () => false)); File.Copy(actual.ReceiptPath, receipt, true);
         var junctionTarget = Path.Combine(output, "junction target"); Directory.CreateDirectory(junctionTarget);
@@ -125,47 +125,15 @@ internal static class ProfileUpdateTests
         Check("Rollback restores the exact previous selector bytes", rolledBack == profile && File.ReadAllBytes(selector).AsSpan().SequenceEqual(originalSelection));
         Check("Rollback modifies neither old nor newer profile progress", Same(profile, initial) && Same(next, nextInventory));
         Refused("An unselected stale profile refuses another update", () => ProfileUpdateService.UpdateCore(ProfileService.Load(isolated, next), receipt, () => false));
-        Check("Owned ROM and original actual compilation remain unchanged", PublicSetupService.HashFile(romPath) == romHash && PublicSetupService.HashFile(Path.Combine(originalBuild, "build", PublicSetupService.GameName + ".exe")) == actual.ExecutableSha256);
-        // Exercise the real Setup action wiring with a disposable selected source
-        // profile, rather than calling only its backend methods.
-        using (var form = new MainForm(isolated, profile))
-        {
-            form.StartPosition = FormStartPosition.Manual; form.Location = new(-30000, -30000); form.ShowInTaskbar = false;
-            form.Show(); form.ShowPage("setup"); Application.DoEvents();
-            static IEnumerable<Control> Walk(Control control) { foreach (Control child in control.Controls) { yield return child; foreach (var nested in Walk(child)) yield return nested; } }
-            var update = Walk(form).OfType<Button>().Single(c => c.Text == "Update selected profile");
-            var rollback = Walk(form).OfType<Button>().Single(c => c.Text == "Use previous profile");
-            Check("Setup distinguishes fresh adoption and profile update", Walk(form).OfType<Button>().Any(c => c.Text == "Use selected build") && update.Enabled && !rollback.Enabled);
-            void Guard(string field, bool value)
-            {
-                typeof(MainForm).GetField(field, BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(form, value);
-                typeof(MainForm).GetMethod("UpdateEnabled", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(form, null);
-            }
-            Guard("dirty", true); Check("Unapplied settings disable profile update in Setup", !update.Enabled); Guard("dirty", false);
-            Guard("helperRunning", true); Check("Running launch/build helper disables source profile actions", !update.Enabled && !rollback.Enabled); Guard("helperRunning", false);
-            update.PerformClick(); Application.DoEvents();
-            var uiSelected = PublicSetupService.GetSelectedProfile(isolated)!;
-            Check("Setup update button performs actual clone and exposes rollback", uiSelected != profile && rollback.Enabled && Same(profile, initial));
-            var originalSize = form.Size;
-            var view = update.Parent;
-            while (view is not null && view is not Panel { AutoScroll: true }) view = view.Parent;
-            var scroll = (Panel)(view ?? throw new InvalidOperationException("Setup scroll container missing."));
-            foreach (var (label, size) in new[] { ("normal", originalSize), ("minimum", new Size(950, 650)) })
-            {
-                form.Size = size; form.PerformLayout(); Application.DoEvents();
-                scroll.AutoScrollPosition = new Point(0, Math.Max(0, update.Top - 240)); form.Refresh(); Application.DoEvents();
-                var rightEdge = scroll.PointToClient(update.PointToScreen(new Point(update.Width, 0))).X;
-                Check("Setup history " + label + " layout has no horizontal overflow", !scroll.HorizontalScroll.Visible && rightEdge <= scroll.ClientSize.Width);
-                var lower = scroll.PointToClient(rollback.PointToScreen(new Point(0, rollback.Height))).Y;
-                Check("Setup history " + label + " update and rollback actions visible together", lower < scroll.ClientSize.Height && lower > 0);
-                using var bitmap = new Bitmap(form.Width, form.Height); form.DrawToBitmap(bitmap, new Rectangle(Point.Empty, bitmap.Size));
-                bitmap.Save(Path.Combine(output, "setup-history-" + label + ".png"));
-            }
-            form.Size = originalSize;
-            rollback.PerformClick(); Application.DoEvents();
-            Check("Setup rollback button selects the preserved original profile", PublicSetupService.GetSelectedProfile(isolated) == profile && !rollback.Enabled);
-            form.Close();
-        }
+        Check("Owned ROM and original actual compilation remain unchanged", PublicSetupService.HashFile(romPath) == romHash && PublicSetupService.HashFile(Path.Combine(originalBuild, "build", PublicSetupService.GameExe)) == actual.ExecutableSha256);
+        // The launcher's own update and rollback actions, on the same disposable profile.
+        var adapter = new GameAdapter(isolated);
+        LauncherToolResult RunTool(string id) => adapter.Tools.Single(tool => tool.Id == id)
+            .RunForResultAsync(new(GameAdapter.Original, adapter.ReadSettings(GameAdapter.Original).Values, null, null, default)).GetAwaiter().GetResult()!;
+        Check("No rollback is offered before an update", adapter.Tools.All(tool => tool.Id != "rollback"));
+        ProfileUpdateService.Update(ProfileService.Load(isolated, profile), receipt);
+        Check("Rollback is offered after an update", adapter.Tools.Any(tool => tool.Id == "rollback") && adapter.CheckReady(GameAdapter.Original, adapter.ReadSettings(GameAdapter.Original).Values).Ready);
+        Check("The rollback tool selects the preserved original profile", RunTool("rollback").Succeeded && PublicSetupService.GetSelectedProfile(isolated) == profile && Same(profile, initial));
         bool changedExecutableChecked = false;
         var compatible = PublicSetupService.DiscoverBuilds(root).FirstOrDefault(b => b.ExecutableSha256 != actual.ExecutableSha256 &&
             JsonNode.Parse(File.ReadAllBytes(b.ReceiptPath))?["execution_state_abi_sha256"]?.GetValue<string>() ==
@@ -176,7 +144,7 @@ internal static class ProfileUpdateTests
             var targetFolder = Path.Combine(isolated, "local", "source-builds", "actual-compatible-native"); Directory.CreateDirectory(Path.Combine(targetFolder, "build"));
             var targetReceipt = Path.Combine(targetFolder, "source-build-receipt.json"); var targetReceiptBytes = File.ReadAllBytes(compatible.ReceiptPath);
             File.WriteAllBytes(targetReceipt, targetReceiptBytes);
-            File.Copy(Path.Combine(Path.GetDirectoryName(compatible.ReceiptPath)!, "build", PublicSetupService.GameName + ".exe"), Path.Combine(targetFolder, "build", PublicSetupService.GameName + ".exe"));
+            File.Copy(Path.Combine(Path.GetDirectoryName(compatible.ReceiptPath)!, "build", PublicSetupService.GameExe), Path.Combine(targetFolder, "build", PublicSetupService.GameExe));
             source = ProfileService.Load(isolated, profile);
             void ReceiptFault(string field, JsonNode? value)
             {
@@ -206,8 +174,8 @@ internal static class ProfileUpdateTests
             Check("Compatibility refusals retain original selection and all original data", File.ReadAllBytes(selector).AsSpan().SequenceEqual(originalSelection) && Same(profile, initial));
             changedProfile = ProfileUpdateService.UpdateCore(source, targetReceipt, () => false);
             Check("Actual distinct executable with matching declared ABI updates copied profile", PublicSetupService.GetSelectedProfile(isolated) == changedProfile &&
-                PublicSetupService.HashFile(Path.Combine(changedProfile, PublicSetupService.GameName + ".exe")) == compatible.ExecutableSha256 && ProfileService.Load(isolated, changedProfile).Readiness.Ready);
-            Check("Compatible changed-executable update preserves original checkpoint and settings bytes", initial.Where(f => f.Key != PublicSetupService.ManifestName && f.Key != PublicSetupService.GameName + ".exe")
+                PublicSetupService.HashFile(Path.Combine(changedProfile, PublicSetupService.GameExe)) == compatible.ExecutableSha256 && ProfileService.Load(isolated, changedProfile).Readiness.Ready);
+            Check("Compatible changed-executable update preserves original checkpoint and settings bytes", initial.Where(f => f.Key != PublicSetupService.ManifestName && f.Key != PublicSetupService.GameExe)
                 .All(f => PublicSetupService.HashFile(Path.Combine(changedProfile, f.Key)) == f.Value) && Same(profile, initial));
             if (checkpoint is not null) ResumeCopiedCheckpoint(changedProfile, "post-update");
             File.AppendAllText(Path.Combine(changedProfile, "config.ini"), "; progress after upgrade\r\n");

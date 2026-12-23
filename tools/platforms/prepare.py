@@ -3,12 +3,22 @@ No generation, ROM loading, cleanup, installation or publication.
 Configuration may let CMake fetch its pinned build dependencies.
 """
 from pathlib import Path
-import argparse, hashlib, json, platform, subprocess
+import argparse, hashlib, json, platform, re, subprocess
 from pathlib import PureWindowsPath
 
-from android_project import android_sdl_sources, write_android_project
-
 def sha(path): return hashlib.sha256(path.read_bytes()).hexdigest()
+
+def android_sdl_sources(sdl):
+    """The folder with SDL's own Java activity; only the pinned SDL3 release is accepted."""
+    java=sdl/'android-project/app/src/main/java'
+    if not (java/'org/libsdl/app/SDLActivity.java').is_file():raise ValueError('SDL3 Java source missing')
+    version=(sdl/'include/SDL3/SDL_version.h').read_text(encoding='utf-8')
+    if re.findall(r'^\s*#define SDL_(?:MAJOR|MINOR|MICRO)_VERSION\s+(\d+)',version,re.M)!=['3','4','10']:raise ValueError('Expected pinned SDL3 3.4.10 sources')
+    return java
+
+def android_toolchain(ndk):
+    return ['-DCMAKE_TOOLCHAIN_FILE='+(ndk/'build/cmake/android.toolchain.cmake').as_posix(),'-DANDROID_ABI=arm64-v8a','-DANDROID_PLATFORM=android-26','-DANDROID_STL=c++_static']
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--source-build',type=Path,required=True,
@@ -19,7 +29,8 @@ def main():
     p.add_argument('--sdl-source',type=Path,help='Matching SDL3 source including android-project Java')
     p.add_argument('--cmake',default='cmake')
     p.add_argument('--toolchain-file',type=Path,help='Linux cross-compilation CMake toolchain')
-    p.add_argument('--configure',action='store_true',help='Linux: execute configuration; Android: write Gradle project, build separately')
+    p.add_argument('--ndk',type=Path,help='Android NDK 28.2.13676358 (Android only)')
+    p.add_argument('--configure',action='store_true',help='Run the CMake configuration')
     args=p.parse_args();base=args.source_build.resolve();runtime=args.runtime.resolve();out=args.output.absolute()
     receipt = base / 'platform-source-receipt.json'
     prepared_only = receipt.is_file()
@@ -52,10 +63,11 @@ def main():
     if actual!=r['runtime_pin']:p.error('Runtime revision differs')
     if out.exists():p.error('Output already exists; preserve it and choose a fresh path')
     if args.toolchain_file and args.platform != 'linux':
-        p.error('--toolchain-file applies to Linux builds; Gradle supplies the Android NDK toolchain')
+        p.error('--toolchain-file applies to Linux builds; use --ndk for Android')
     if args.platform == 'linux' and args.configure and platform.system() != 'Linux' and not args.toolchain_file:
         p.error('Linux configuration requires a Linux host or an explicit cross-compilation toolchain')
     if args.platform=='android':
+        if not args.ndk:p.error('Android requires --ndk')
         if not args.sdl_source:p.error('Android requires --sdl-source (matching SDL3 donor sources)')
         sdl = args.sdl_source.resolve(strict=True)
         try:
@@ -72,16 +84,12 @@ def main():
         definitions.append('-DSNESRECOMP_SDL3_SOURCE_DIR=' + args.sdl_source.resolve(strict=True).as_posix())
     if args.toolchain_file:
         definitions.append('-DCMAKE_TOOLCHAIN_FILE=' + args.toolchain_file.resolve(strict=True).as_posix())
-    command=[args.cmake,'-S',str(project),'-B',str(out/'build'),'-G','Ninja',*definitions]
     if args.platform=='android':
-        write_android_project(out, sdl, project / 'CMakeLists.txt',
-                              [*definitions[1:], '-DANDROID_STL=c++_static',
-                               '-DSDL_SHARED=ON', '-DSDL_STATIC=OFF'],
-                              'SecretOfTheStarsSNESRecomp')
-        command=['gradle','--project-dir',str(out),'assembleDebug']
+        definitions.extend([*android_toolchain(args.ndk.resolve(strict=True)),'-DSDL_SHARED=ON','-DSDL_STATIC=OFF'])
+    command=[args.cmake,'-S',str(project),'-B',str(out/'build'),'-G','Ninja',*definitions]
     plan={'platform':args.platform,'source_receipt_sha256':sha(receipt),'native_generated_sha256':sha(arch),'command':command,'compiled':False,'playable_qualified':False,'scope':'Private native source reuse, not a released platform build. No game data uploaded or bundled by this tool.'}
     (out/'platform-plan.json').write_text(json.dumps(plan,indent=2)+'\n')
-    if args.configure and args.platform=='linux':subprocess.run(command,check=True)
+    if args.configure:subprocess.run(command,check=True)
     print(json.dumps(plan,indent=2))
 
 if __name__=='__main__':main()

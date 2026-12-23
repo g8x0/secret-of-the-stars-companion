@@ -17,9 +17,13 @@ internal sealed record SourceProfile(string ReceiptPath, string ReceiptSha256, s
 public static class PublicSetupService
 {
     internal const string GameName = "SecretOfTheStarsSNESRecomp";
+    internal static readonly string GameExe = GameName + (OperatingSystem.IsWindows() ? ".exe" : "");
     internal const string RomHash = "7da4a3cfa5de4bb4722a6e2a42c26aae322b5e668f1645d8c870fb99e6080600";
     internal const string RuntimePin = "7931b53c4968d9cf3fffeabf3e7f5f21d2ecf3a0";
     internal const string ManifestName = "source-profile.json";
+    /// <summary>A package that brings its own build tools (Linux) sets these; otherwise the public helper runs with the player's Python.</summary>
+    internal static string? AuthoredManifest { get; set; }
+    internal static Func<string, string, ProcessStartInfo>? BundledBuild { get; set; }
     private static readonly StringComparison Paths = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
 
     public static bool IsSourceProfile(string profile) => File.Exists(Path.Combine(Path.GetFullPath(profile), ManifestName));
@@ -84,8 +88,8 @@ public static class PublicSetupService
         Directory.CreateDirectory(profile);
         // Always create a fresh profile. An existing source-build profile and
         // every owner checkpoint/config remain untouched.
-        var executable = Path.Combine(profile, GameName + ".exe");
-        File.Copy(Path.Combine(buildFolder, "build", GameName + ".exe"), executable, false);
+        var executable = Path.Combine(profile, GameExe);
+        File.Copy(Path.Combine(buildFolder, "build", GameExe), executable, false);
         foreach (var name in new[] { "config.ini", "foundation.ini", "keybinds.ini" })
         {
             var source = Path.Combine(buildFolder, "profile", name);
@@ -121,8 +125,11 @@ public static class PublicSetupService
     {
         root = Path.GetFullPath(root); romPath = ValidateRom(romPath);
         var helper = Path.Combine(root, "tools", "build_public_foundation.py");
-        RejectLinkedPath(helper);
-        if (!File.Exists(helper)) throw new FileNotFoundException("The public native build helper is missing.", helper);
+        if (BundledBuild is null)
+        {
+            RejectLinkedPath(helper);
+            if (!File.Exists(helper)) throw new FileNotFoundException("The public native build helper is missing.", helper);
+        }
         var prior = DiscoverBuilds(root).Select(b => b.ReceiptPath).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var logs = Path.Combine(root, "local", "companion-public", "logs");
         RejectLinkedPath(logs); Directory.CreateDirectory(logs);
@@ -132,13 +139,19 @@ public static class PublicSetupService
         using var buildLock = new FileStream(lockPath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
         var logPath = Path.Combine(logs, "build-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss") + "-" + Guid.NewGuid().ToString("N")[..8] + ".log");
         progress?.Report("Build diagnostics: " + logPath);
-        var start = new ProcessStartInfo("python") { WorkingDirectory = root, UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
-        foreach (var arg in new[] { "-u", helper, "--rom", romPath }) start.ArgumentList.Add(arg);
-        var sdlPackage = Environment.GetEnvironmentVariable("SDL3_DIR");
-        if (!string.IsNullOrWhiteSpace(sdlPackage)) { start.ArgumentList.Add("--sdl3-dir"); start.ArgumentList.Add(sdlPackage); }
+        ProcessStartInfo start;
+        if (BundledBuild is not null) start = BundledBuild(root, romPath);
+        else
+        {
+            start = new ProcessStartInfo("python") { WorkingDirectory = root };
+            foreach (var arg in new[] { "-u", helper, "--rom", romPath }) start.ArgumentList.Add(arg);
+            var sdlPackage = Environment.GetEnvironmentVariable("SDL3_DIR");
+            if (!string.IsNullOrWhiteSpace(sdlPackage)) { start.ArgumentList.Add("--sdl3-dir"); start.ArgumentList.Add(sdlPackage); }
+        }
+        start.UseShellExecute = false; start.CreateNoWindow = true; start.RedirectStandardOutput = start.RedirectStandardError = true;
         using var log = new StreamWriter(new FileStream(logPath, FileMode.CreateNew, FileAccess.Write, FileShare.Read)) { AutoFlush = true };
         using var gate = new SemaphoreSlim(1, 1);
-        using var process = Process.Start(start) ?? throw new IOException("Python did not start.");
+        using var process = Process.Start(start) ?? throw new IOException("The build tools did not start.");
         async Task Drain(StreamReader reader)
         {
             while (await reader.ReadLineAsync() is string line)
@@ -166,7 +179,7 @@ public static class PublicSetupService
     {
         try
         {
-            var manifestPath = Path.Combine(Path.GetFullPath(root), "native", "foundation", "authored-files.json"); RejectLinkedPath(manifestPath);
+            var manifestPath = AuthoredManifest ?? Path.Combine(Path.GetFullPath(root), "native", "foundation", "authored-files.json"); RejectLinkedPath(manifestPath);
             using var manifest = JsonDocument.Parse(File.ReadAllBytes(manifestPath));
             using var receipt = JsonDocument.Parse(File.ReadAllBytes(receiptPath));
             if (!receipt.RootElement.TryGetProperty("authored_inputs", out var built)) return false;
@@ -175,6 +188,20 @@ public static class PublicSetupService
             return expected.Count == actual.Count && expected.All(p => actual.TryGetValue(p.Key, out var v) && v == p.Value);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException or InvalidOperationException) { return false; }
+    }
+
+    /// <summary>Points a profile at the same ROM in its new place. Only the exact supported ROM is accepted, so the build stays valid.</summary>
+    public static bool RelocateRom(string root, string profile, string romPath)
+    {
+        romPath = ValidateRom(romPath);
+        profile = RequireInside(profile, Path.Combine(root, "local", "companion-public", "profiles"));
+        using var selectionLock = AcquireSelectionLock(root);
+        var source = ReadProfile(profile);
+        if (string.Equals(Path.GetFullPath(source.RomPath), romPath, Paths)) return false;
+        var path = Path.Combine(profile, ManifestName); var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        WriteNewJson(temporary, source with { RomPath = romPath });
+        File.Replace(temporary, path, null);
+        return true;
     }
 
     internal static SourceProfile ReadProfile(string profile)
@@ -193,7 +220,7 @@ public static class PublicSetupService
         if (receipt.GetProperty("status").GetString() != "compiled_unqualified" || !receipt.GetProperty("public_build").GetBoolean() ||
             receipt.GetProperty("rom_sha256").GetString() != RomHash || receipt.GetProperty("runtime_pin").GetString() != RuntimePin)
             throw new InvalidOperationException("Receipt does not describe a supported public source compilation.");
-        var binary = Path.Combine(Path.GetDirectoryName(receiptPath)!, "build", GameName + ".exe"); RejectLinkedPath(binary);
+        var binary = Path.Combine(Path.GetDirectoryName(receiptPath)!, "build", GameExe); RejectLinkedPath(binary);
         var expected = receipt.GetProperty("executable_sha256").GetString() ?? "";
         if (!File.Exists(binary) || HashFile(binary) != expected) throw new InvalidOperationException("Source build executable differs from its compilation receipt.");
         return new SourceBuild(receiptPath, receipt.GetProperty("version").GetString() ?? "unknown", expected, File.GetLastWriteTimeUtc(receiptPath));
@@ -208,7 +235,8 @@ public static class PublicSetupService
 
     internal static void RejectLinkedPath(string path)
     {
-        for (var current = Path.GetFullPath(path); !string.IsNullOrEmpty(current); current = Path.GetDirectoryName(current))
+        // Linux systems link whole parents themselves (/home on Fedora Atomic, for example), so only the path itself counts there.
+        for (var current = Path.GetFullPath(path); !string.IsNullOrEmpty(current); current = OperatingSystem.IsWindows() ? Path.GetDirectoryName(current) : null)
             if ((File.Exists(current) || Directory.Exists(current)) && (File.GetAttributes(current) & FileAttributes.ReparsePoint) != 0)
                 throw new InvalidOperationException("Linked setup paths are not supported: " + current);
     }

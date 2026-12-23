@@ -1,15 +1,16 @@
-"""Stage the ROM-free inputs for an Android phone setup APK, then create Gradle files."""
+"""Stage the ROM-free inputs for an Android phone setup APK, then write the inputs of the Android app."""
 import argparse
 import hashlib
 import json
 from pathlib import Path, PurePosixPath
-from shutil import copyfile
+from shutil import copyfile, copytree, rmtree
 import subprocess
 import zipfile
 
-from android_project import ANDROID, android_sdl_sources, write_android_project
+from prepare import android_sdl_sources, android_toolchain
 
 REPO = Path(__file__).resolve().parents[2]
+ANDROID = Path(__file__).resolve().parent / 'android'
 TOOL_NAMES = {
     'libanalyzer.so', 'libzig.so', 'libpython-launcher.so', 'libpython3.14.so',
     'libcrypto_python.so', 'libssl_python.so', 'libsqlite3_python.so',
@@ -98,11 +99,12 @@ def stage(args):
 
 
 def finish(args):
+    """Seal the setup capsule and write the inputs of Companion/android."""
     capsule = args.capsule.resolve(strict=True)
     native = args.native_tools.resolve(strict=True)
-    output = args.output.resolve()
+    output = args.output.absolute()
     sdl = args.sdl_source.resolve(strict=True)
-    android_sdl_sources(sdl)
+    sdl_java = android_sdl_sources(sdl)
     if {p.name for p in native.iterdir()} != TOOL_NAMES:
         raise ValueError('Unexpected tool payload file. The game shared library must never be packaged here.')
     record = json.loads((capsule / 'setup-inputs.json').read_bytes())
@@ -110,12 +112,11 @@ def finish(args):
     for name, digest in recipe['capsule_files'].items():
         if sha(capsule / name) != digest:
             raise ValueError('Compiler recipe input differs: ' + name)
-    for name in ('phone_compile.py',):
-        checked_copy(ANDROID, capsule, name)
+    checked_copy(ANDROID, capsule, 'phone_compile.py')
     checked_copy(args.zig_license.parent.resolve(), capsule / 'notices', args.zig_license.name)
-    ndk_notices = args.ndk_notices.resolve(strict=True)
+    ndk = args.ndk.resolve(strict=True)
     for name in ('NOTICE', 'NOTICE.toolchain'):
-        checked_copy(ndk_notices, capsule / 'notices/android-ndk', name)
+        checked_copy(ndk, capsule / 'notices/android-ndk', name)
     paths = sorted(p for p in capsule.rglob('*') if p.is_file())
     if (capsule / 'bundle.json').exists():
         raise ValueError('Use a fresh staged capsule')
@@ -125,18 +126,32 @@ def finish(args):
     record['native_tools'] = {name:sha(native / name) for name in sorted(TOOL_NAMES)}
     seal = capsule / 'bundle.json'
     seal.write_text(json.dumps(record, indent=2) + '\n', encoding='utf-8')
-    archive = output.with_suffix('.setup.zip')
+    assets = output / 'assets'
+    (assets / 'licenses').mkdir(parents=True)
+    archive = assets / 'ondevice.zip'
     with zipfile.ZipFile(archive, 'x', compression=zipfile.ZIP_DEFLATED, compresslevel=4) as zip_out:
         for path in [*paths, seal]:
             zip_out.write(path, path.relative_to(capsule).as_posix())
-    output.mkdir(parents=True, exist_ok=False)
-    cmake = output / 'CMakeLists.txt'
-    copyfile(ANDROID / 'SDLOnly.cmake.in', cmake)
-    write_android_project(output, sdl, cmake, [
-        '-DSNESRECOMP_SDL3_SOURCE_DIR=' + sdl.as_posix(), '-DANDROID_STL=c++_static',
-    ], 'SDL3-shared', local_module=True, phone_capsule=archive, native_tools=native,
-        capsule_sha256=sha(archive))
-    print(f'Android first-run Gradle project: {output}')
+    copyfile(REPO / 'native/foundation/VERSION', assets / 'game-version.txt')
+    copyfile(sdl / 'LICENSE.txt', assets / 'licenses/SDL3.txt')
+    copyfile(REPO / 'Companion/THIRD-PARTY-NOTICES.md', assets / 'licenses/COMPANION.md')
+    java = output / 'java/org'
+    copytree(sdl_java / 'org/libsdl', java / 'libsdl')
+    (java / 'secretstars/companion').mkdir(parents=True)
+    (java / 'secretstars/companion/BuildConfig.java').write_text(
+        'package org.secretstars.companion;\n\n/** Written by prepare_android_phone.py: the setup tools this app accepts. */\n'
+        f'final class BuildConfig {{\n    static final String SETUP_CAPSULE_SHA256 = "{sha(archive)}";\n}}\n', encoding='utf-8')
+    libraries = output / 'jniLibs/arm64-v8a'
+    copytree(native, libraries)
+    build = output / 'sdl-build'
+    subprocess.run(['cmake', '-S', str(sdl), '-B', str(build), '-G', 'Ninja', '-DCMAKE_BUILD_TYPE=Release', *android_toolchain(ndk),
+                    '-DSDL_SHARED=ON', '-DSDL_STATIC=OFF', '-DSDL_TEST_LIBRARY=OFF', '-DSDL_TESTS=OFF', '-DSDL_EXAMPLES=OFF', '-DSDL_INSTALL=OFF'], check=True)
+    subprocess.run(['cmake', '--build', str(build), '--target', 'SDL3-shared', '--parallel', '4'], check=True)
+    strip = next(ndk.glob('toolchains/llvm/prebuilt/*/bin/llvm-strip*'))
+    subprocess.run([str(strip), '--strip-unneeded', '-o', str(libraries / 'libSDL3.so'), str(build / 'libSDL3.so')], check=True)
+    rmtree(build)
+    print('App inputs: ' + str(output))
+    print('Build the app: dotnet publish Companion/android/Companion.Android.csproj -c Release -p:PhoneInputs="' + output.as_posix() + '"')
 
 
 def main():
@@ -146,7 +161,7 @@ def main():
     for arg in ('capsule', 'source-build', 'runtime', 'python-prefix'):
         staging.add_argument('--' + arg, type=Path, required=True)
     packaging = commands.add_parser('finish')
-    for arg in ('capsule', 'native-tools', 'output', 'sdl-source', 'zig-license', 'ndk-notices'):
+    for arg in ('capsule', 'native-tools', 'output', 'sdl-source', 'zig-license', 'ndk'):
         packaging.add_argument('--' + arg, type=Path, required=True)
     args = parser.parse_args()
     (stage if args.action == 'stage' else finish)(args)

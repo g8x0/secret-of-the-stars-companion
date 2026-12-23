@@ -39,15 +39,15 @@ public static class ProfileUpdateService
         Directory.CreateDirectory(profile);
         foreach (var (relative, hash) in originals)
         {
-            if (relative is PublicSetupService.ManifestName or HistoryName || relative == PublicSetupService.GameName + ".exe") continue;
+            if (relative is PublicSetupService.ManifestName or HistoryName || relative == PublicSetupService.GameExe) continue;
             var input = Path.Combine(previous, relative); var output = Path.Combine(profile, relative);
             Directory.CreateDirectory(Path.GetDirectoryName(output)!);
             File.Copy(input, output, false);
             if (PublicSetupService.HashFile(output) != hash) throw new IOException("Profile copy verification failed. The old profile remains selected.");
         }
         stage?.Invoke("copied");
-        var executable = Path.Combine(profile, PublicSetupService.GameName + ".exe");
-        File.Copy(Path.Combine(Path.GetDirectoryName(target.ReceiptPath)!, "build", PublicSetupService.GameName + ".exe"), executable, false);
+        var executable = Path.Combine(profile, PublicSetupService.GameExe);
+        File.Copy(Path.Combine(Path.GetDirectoryName(target.ReceiptPath)!, "build", PublicSetupService.GameExe), executable, false);
         if (PublicSetupService.HashFile(executable) != target.ExecutableSha256) throw new IOException("New native executable copy did not verify.");
         WriteJson(Path.Combine(profile, PublicSetupService.ManifestName), new SourceProfile(target.ReceiptPath, targetReceiptHash, romPath, target.ExecutableSha256, PublicSetupService.RuntimePin));
         var ready = ProfileService.Load(root, profile);

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="sots_ground">#111B30</color>
+    <style name="CompanionTheme" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">@color/sots_ground</item>
+        <item name="android:statusBarColor">@color/sots_ground</item>
+        <item name="android:navigationBarColor">@color/sots_ground</item>
+    </style>
+    <style name="GameTheme" parent="android:Theme.NoTitleBar.Fullscreen">
+        <item name="android:windowBackground">@android:color/black</item>
+    </style>
+</resources>

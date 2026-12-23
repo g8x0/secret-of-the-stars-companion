@@ -41,10 +41,16 @@ def main():
         path = ROOT/name
         if path.is_symlink(): raise ValueError('Linked package source: '+name)
         entries[name] = path.read_bytes()
+    libraries = {}
+    for name, expected in receipt.get('libraries', {}).items():
+        if name != 'SDL3.dll': raise ValueError('Unexpected library: '+name)
+        library = (binary.parent/name).read_bytes()
+        if digest(library) != expected: raise ValueError('Library differs from its receipt: '+name)
+        entries[name] = library; libraries[name] = expected
     executable = 'Secret of the Stars Companion.exe'
     entries[executable] = data
     metadata = {'schema':1,'component':'Companion','status':'compiled_unqualified',
-        'version':receipt['version'],'executable':executable,'executable_sha256':digest(data),
+        'version':receipt['version'],'executable':executable,'executable_sha256':digest(data),'libraries':libraries,
         'source_manifest_sha256':digest(entries['Companion/authored-files.json']),
         'files':{name:digest(value) for name,value in sorted(entries.items())},
         'game_data_included':False,'native_game_included':False,

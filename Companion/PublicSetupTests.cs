@@ -42,7 +42,7 @@ internal static class PublicSetupTests
             Directory.CreateDirectory(Path.Combine(fixture, "build")); Directory.CreateDirectory(Path.Combine(fixture, "profile"));
             var actual = Path.GetDirectoryName(build.ReceiptPath)!;
             File.Copy(build.ReceiptPath, Path.Combine(fixture, "source-build-receipt.json"));
-            File.Copy(Path.Combine(actual, "build", PublicSetupService.GameName + ".exe"), Path.Combine(fixture, "build", PublicSetupService.GameName + ".exe"));
+            File.Copy(Path.Combine(actual, "build", PublicSetupService.GameExe), Path.Combine(fixture, "build", PublicSetupService.GameExe));
             foreach (var name in new[] { "config.ini", "foundation.ini", "keybinds.ini" })
                 if (File.Exists(Path.Combine(actual, "profile", name))) File.Copy(Path.Combine(actual, "profile", name), Path.Combine(fixture, "profile", name));
             var sourceFiles = Directory.EnumerateFiles(fixture, "*", SearchOption.AllDirectories).ToDictionary(p => p, PublicSetupService.HashFile);
@@ -78,7 +78,7 @@ internal static class PublicSetupTests
             var badSettings = snapshot.Settings.DeepCopy(); badSettings.XpMultiplierPercent = 1001;
             Check("QoL out-of-range settings refuse before writing", !ProfileService.ApplyCore(snapshot, badSettings, () => false).Success);
             var start = ProfileService.BuildLaunch(snapshot, new(LaunchMode.Play));
-            Check("Title-first source launch uses direct executable and structured ROM path", start.FileName == Path.Combine(profile, PublicSetupService.GameName + ".exe") && start.WorkingDirectory == profile &&
+            Check("Title-first source launch uses direct executable and structured ROM path", start.FileName == Path.Combine(profile, PublicSetupService.GameExe) && start.WorkingDirectory == profile &&
                 start.ArgumentList.Contains(romPath) && !start.ArgumentList.Contains("--resume-state") && start.Arguments == "");
             Check("Source launch strips inherited guest diagnostics", !start.Environment.Keys.Any(k => k.StartsWith("SNESRECOMP_", StringComparison.OrdinalIgnoreCase)));
             var save = Path.Combine(profile, "saves", "save7.sav"); var bytes = Encoding.ASCII.GetBytes("synthetic checkpoint copy test; not executed"); File.WriteAllBytes(save, bytes);

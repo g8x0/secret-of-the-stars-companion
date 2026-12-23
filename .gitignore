@@ -10,8 +10,8 @@ build*/
 src/gen/
 __pycache__/
 rom.cfg
-Companion/bin/
-Companion/obj/
+Companion/**/bin/
+Companion/**/obj/
 /Secret of the Stars Companion.exe
 
 # Public repository boundary: generated original-game content stays private.

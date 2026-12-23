@@ -1,0 +1,5 @@
+#!/bin/sh
+# Secret of the Stars AppImage: starts the Companion, which builds the game from the player's own ROM the first time.
+# Works from the mounted image and from an unpacked folder. Settings, builds and saves go to the player's data folder.
+here="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
+exec "$here/companion/Secret of the Stars Companion" "$@"

@@ -1,4 +1,4 @@
-/* Start the bundled Android CPython distribution from nativeLibraryDir.
+/* Start the CPython bundled with the Android app or the Linux package.
  * Setting home through PyConfig keeps isolated (-I) child invocations working.
  */
 #define PY_SSIZE_T_CLEAN
@@ -12,8 +12,12 @@
 PyMODINIT_FUNC PyInit__sots_digest_snapshot(void);
 
 int main(int argc, char **argv) {
+#ifdef __ANDROID__
+    /* The signal follows the thread that started this process, not the program. The Linux
+     * launcher starts it from a pooled thread that can end first, and stops it itself. */
     pid_t parent = getppid();
     if (prctl(PR_SET_PDEATHSIG, SIGTERM) != 0 || getppid() != parent) return 2;
+#endif
     const char *home = getenv("SOTS_PYTHON_HOME");
     if (!home || home[0] != '/') {
         fputs("Missing private Python home\n", stderr);

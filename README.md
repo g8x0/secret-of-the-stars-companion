@@ -1,24 +1,24 @@
 # Secret of the Stars Companion
 
-**A playable Windows PC port of Tecmo Secret of the Stars, with a Companion launcher, controller support, enhanced original pixels and experimental widescreen.**
+**A playable PC port of Tecmo Secret of the Stars for Windows, Linux and Android, with a Companion launcher, controller support, enhanced original pixels and experimental widescreen.**
 
 [![Stage](https://img.shields.io/badge/stage-released-244b6b)](ROADMAP.md)
-[![Platform](https://img.shields.io/badge/platform-Windows%20x64-244b6b)](BUILDING.md)
+[![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20Android-244b6b)](docs/PLATFORMS.md)
 [![Contents](https://img.shields.io/badge/contents-ROM--free%20source-244b6b)](docs/VALIDATION.md)
 
-**Latest package: 0.5.14.6 (native 0.5.14 / Companion 0.3.10).** Faster: the game's own code now takes about a third of the time per frame it did, and widescreen upscaling does less work, with identical results. Includes 0.5.14.5's RetroAchievements (sign in on the Companion to earn the official set in Casual mode), 0.5.14.4's smoother widescreen/HD-menu frames, quicker loads and RecompLauncher support, plus the earlier transition, pacing, journal and battle-effect fixes. [Release notes](docs/RELEASE-0.5.14.6.md); [RetroAchievements](docs/RETROACHIEVEMENTS.md); [platform development](docs/PLATFORMS.md).
+**Latest package: 0.5.14.7 (native 0.5.14 / Companion 0.4.0).** Linux gets a one-file AppImage that needs no Proton, the Companion is new on Windows, Linux and Android, and in-game saves are written right after you save. [Release notes](docs/RELEASE-0.5.14.7.md); [RetroAchievements](docs/RETROACHIEVEMENTS.md); [Linux and Android](docs/PLATFORMS.md).
 
 The port is feature-complete and available through the ROM-free launcher/source package. Campaign playtesting and bug fixes continue. Setup builds it locally from your own ROM. Player reports guide further bug fixes; campaign and story feedback is separate from the developer checks described below.
 
-**[Download 0.5.14.6](https://github.com/rages4calm/secret-of-the-stars-companion/releases/tag/v0.5.14.6)** | [Build requirements](BUILDING.md)
+**[Download 0.5.14.7](https://github.com/rages4calm/secret-of-the-stars-companion/releases/tag/v0.5.14.7)** | [Build requirements](BUILDING.md)
 
 <a href="https://recomplauncher.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
 
-**RecompLauncher:** pick your ROM and RecompLauncher runs Setup for you (the same local build, so the tools in [BUILDING.md](BUILDING.md) are still needed), then Play opens the Companion.
+**RecompLauncher:** pick your ROM and RecompLauncher runs Setup for you, then Play opens the Companion. On Windows the tools in [BUILDING.md](BUILDING.md) are needed; on Linux everything is included.
 
-**Linux x86-64 community preview:** extract the source package and run Linux setup with your own clean USA ROM. [Linux download](https://github.com/rages4calm/secret-of-the-stars-companion/releases/tag/v0.5.14.3-linux-preview.1) · [Linux setup instructions](docs/PLATFORMS.md#linux-x86-64-setup).
+**Linux x86-64:** download the AppImage, make it executable and open it. Choose your ROM, then run Game setup. It has not been tested on many PCs yet, so reports help. [Linux download](https://github.com/rages4calm/secret-of-the-stars-companion/releases/tag/v0.5.14.7) · [Linux notes](docs/PLATFORMS.md#linux-appimage).
 
-**Android ARM64 community preview 13:** install the signed APK and choose your own clean USA ROM. First-time setup builds the game locally on the device. [Android download](https://github.com/rages4calm/secret-of-the-stars-companion/releases/tag/v0.5.14.3-platform-preview.13).
+**Android ARM64 community preview 18:** install the signed APK and choose your own clean USA ROM. First-time setup builds the game locally on the device. [Android download](https://github.com/rages4calm/secret-of-the-stars-companion/releases/tag/v0.5.14.7-platform-preview.18).
 
 **Discord:** chrono.trigger
 
@@ -82,7 +82,7 @@ The preceding [0.3.5 continuation](docs/FOUNDATION-CIRCUS-PRIEST-2026-10-11.md) 
 
 ## Build from your own ROM
 
-[Download the WIP launcher/source package](https://github.com/rages4calm/secret-of-the-stars-companion/releases), extract it and open **Start Secret of the Stars Companion.cmd**. Its Setup page validates your owned ROM and builds the native game locally. The package includes the launcher, authored source and notices; it does not include a playable game binary or original game data. Install the prerequisites in [BUILDING.md](BUILDING.md) first.
+[Download the WIP launcher/source package](https://github.com/rages4calm/secret-of-the-stars-companion/releases), extract it and open **Start Secret of the Stars Companion.cmd**. Its Game setup page validates your owned ROM and builds the native game locally. The package includes the launcher, authored source and notices; it does not include a playable game binary or original game data. Install the prerequisites in [BUILDING.md](BUILDING.md) first.
 
 Developers can also build from this source snapshot:
 
@@ -94,21 +94,21 @@ python tools/build_public_foundation.py --rom "D:\My Games\Secret of the Stars (
 
 The helper fetches the pinned runtime, applies 98 individually checked ordered patches (including 68 runtime extensions), and generates native game code from your ROM and the published source metadata. It generates game code locally, compiles a fresh native executable and creates an isolated profile under ignored `local/`. No private recordings are required by normal Setup. It does not copy your ROM, replace your existing installation or manufacture a passing gameplay receipt. Existing modified runtime checkouts are preserved rather than reset.
 
-Build the self-contained launcher with `python tools/build_public_companion.py`, then open `Start Secret of the Stars Companion.cmd` or the generated Companion EXE. Its Setup page validates your ROM and builds/adopts a fresh native profile without private gameplay fixtures. See [BUILDING.md](BUILDING.md). Historical native preview scripts and fixture checkers remain development adapters.
+Build the self-contained launcher with `python tools/build_public_companion.py`, then open `Start Secret of the Stars Companion.cmd` or the generated Companion EXE. **Game setup** validates your ROM and builds the game. See [BUILDING.md](BUILDING.md) and [Companion/README.md](Companion/README.md).
 
-In **Enhancements**, 100% means the original XP/gold payout; 200% means 2×. Movement boost defaults to **Left Shift / controller L2**, and fast-forward to **Tab / controller R2**. Change these and other bindings in **Controls** and **Hotkeys**; fast-forward can be held or toggled. Existing custom profile bindings are retained. [QoL implementation and limits](docs/FOUNDATION-QOL-2026-10-09.md).
+In **Enhancements**, 100% means the original XP/gold payout; 200% means 2×. Movement boost defaults to **Left Shift / controller L2**, and fast-forward to **Tab / controller R2**. Change these and other bindings in **Keyboard**, **Controller** and **Hotkeys**; fast-forward can be held or toggled. Existing custom profile bindings are retained. [QoL implementation and limits](docs/FOUNDATION-QOL-2026-10-09.md).
 
-Companion **0.3.6** explains the full story guide in **Enhancements**. Open the journal with **J / left-stick click** by default. **Select** switches Current / Guide; **Left / Right** changes page; **Up / Down** changes section; **Game B** closes. **Game X** tracks or clears a town on a mapped guide page; open the Map afterward. These follow your configured game-button bindings, so Game B may be a different physical controller button. Browsing reserves those controls for the panel while the game continues running.
+Open the journal with **J / left-stick click** by default. **Select** switches Current / Guide; **Left / Right** changes page; **Up / Down** changes section; **Game B** closes. **Game X** tracks or clears a town on a mapped guide page; open the Map afterward. These follow your configured game-button bindings, so Game B may be a different physical controller button. Browsing reserves those controls for the panel while the game continues running.
 
-Companion **0.3.5** adds **Random encounter rate (%)** under **Battle rewards and travel**. Close the game, choose 0–100 and Apply; Revert restores the loaded choice. Missing settings default to 100, and Original View uses 100 for that launch without changing your saved value. The control requires native 0.3.6; older builds show an update hint.
+**Random encounter rate (%)** is in **Enhancements** too: 100 keeps the original rate and 0 turns ordinary random battles off. Original View uses 100 for that launch without changing your saved value.
 
-Companion **0.3.3** adds Auto and 720p–4K window sizes, preserves custom sizes, and offers **Original CRT shape / Square pixels / Square frame**. Apply validates changed values; Revert restores the loaded profile. These controls preserve sound, rewards and bindings, and do not add scenery.
+**Display** has Auto and 720p–4K window sizes, keeps custom sizes, and offers **Original CRT shape / Square pixels / Square frame**. Every setting saves as you change it while the game is closed, and **Undo last change** puts it back.
 
-Companion **0.3.2** adds map and objective-marker settings and an assignable Map action. Missing bindings use **M / Back + left-stick click** unless that exact shortcut is already occupied. Existing explicit bindings win. Map and journal panels close each other.
+The map and its objective marker can be turned on or off, with an assignable Map action. Missing bindings use **M / Back + left-stick click** unless that exact shortcut is already occupied. Existing explicit bindings win. Map and journal panels close each other.
 
-Companion **0.3.1** added **Original pixels / Enhanced pixels / Experimental widescreen** display choices, **Revert changes**, current fullscreen/hotkey hints and a journal item-summary setting. Presets preserve sound, rewards and custom bindings.
+**Original pixels / Enhanced pixels / Experimental widescreen** are one-click choices that leave sound, rewards and custom bindings alone.
 
-Companion 0.3.0 adds **Update selected profile** and **Use previous profile** in Setup. Updates create a new isolated folder with checked copies of settings/saves; rollback selects the retained earlier folder and preserves newer progress separately. Different native builds require compatible save declarations and matching execution-state ABI. A ROM-free source-first ZIP can bundle the self-contained GUI, authored source and notices; native game compilation still needs the documented tools. [Packaging instructions](BUILDING.md#package-the-source-first-launcher) · [Update and package qualification](docs/FOUNDATION-PACKAGE-UPDATES-2026-10-09.md).
+An update builds into a new profile with checked copies of your settings and saves. **Go back to the previous build** in **Tools** selects the earlier one; newer progress stays in its own folder. [Packaging instructions](BUILDING.md#package-the-source-first-launcher).
 
 ## Verification and release scope
 
