@@ -90,6 +90,14 @@ internal static class GameAdapterTests
         using (var session = new ControllerSession(new GameAdapter(root, profile, data), GameAdapter.Original, null))
             check(session.Draft.DefaultProfile.BindingsFor("snes.a").Single().Control == PhysicalControl.East, "The launcher follows buttons changed outside it.");
 
+        // Every game update makes a new profile folder: a save backup from the one before must still restore.
+        var earlier = Path.Combine(data, "earlier-profile", "saves"); Directory.CreateDirectory(earlier); File.WriteAllBytes(Path.Combine(earlier, "before-update.srm"), [1, 2, 3]);
+        var backup = SaveBackups.Create([earlier], Path.Combine(data, "update-backups"), automatic: false)!;
+        var restored = Path.Combine(adapter.SaveSources(GameAdapter.Original).Single(), "before-update.srm");
+        try { SaveBackups.Restore(backup, adapter.SaveSources(GameAdapter.Original), Path.Combine(data, "update-backups")); } catch (InvalidDataException) { }
+        check(File.Exists(restored) && File.ReadAllBytes(restored).SequenceEqual(new byte[] { 1, 2, 3 }), "A save backup from before a game update restores into the current profile.");
+        File.Delete(restored);
+
         // Launch plans run this program's own game runner, never a shell.
         var values = new Dictionary<string, JsonElement>(controller.Snapshot.Values);
         var plan = adapter.BuildLaunchPlan(GameAdapter.Original, values, false);

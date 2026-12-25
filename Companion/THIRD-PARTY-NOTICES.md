@@ -1,7 +1,7 @@
 # Companion notices
 
 The Companion is built on the [Companion launcher kit](https://github.com/rages4calm/companion-launcher)
-(`Companion.Launcher.*` 0.17.1), Copyright (c) 2026 Carl Prewitt Jr., under the MIT license below.
+(`Companion.Launcher.*` 0.20.2), Copyright (c) 2026 Carl Prewitt Jr., under the MIT license below.
 Some game-specific parts come from EarthBound Companion, by the same author under the same license.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy

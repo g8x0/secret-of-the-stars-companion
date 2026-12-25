@@ -19,10 +19,10 @@
     <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Companion.Launcher.Core" Version="[0.17.1]" />
-    <PackageReference Include="Companion.Launcher.Windows" Version="[0.17.1]" />
-    <PackageReference Include="Companion.Launcher.Input" Version="[0.17.1]" />
-    <PackageReference Include="Companion.Launcher.RetroAchievements" Version="[0.17.1]" />
+    <PackageReference Include="Companion.Launcher.Core" Version="[0.20.2]" />
+    <PackageReference Include="Companion.Launcher.Windows" Version="[0.20.2]" />
+    <PackageReference Include="Companion.Launcher.Input" Version="[0.20.2]" />
+    <PackageReference Include="Companion.Launcher.RetroAchievements" Version="[0.20.2]" />
   </ItemGroup>
   <ItemGroup>
     <Compile Remove="android/**;desktop/**" />

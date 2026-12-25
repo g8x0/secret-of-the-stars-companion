@@ -240,7 +240,7 @@ qualify gameplay, campaign coverage, performance under pacing or audio.
 ## Build Companion separately
 
 Install the .NET 8 SDK or newer on Windows. The Companion uses the
-[Companion launcher kit](https://github.com/rages4calm/companion-launcher) 0.17.1: clone it as
+[Companion launcher kit](https://github.com/rages4calm/companion-launcher) 0.20.2: clone it as
 `CompanionLauncher` beside this repository's parent folder, or pass its `packages` folder with
 `--kit-packages`. Then:
 

@@ -3,7 +3,7 @@
 The game's launcher for Windows, Linux and Android: game setup, Play and Resume, settings,
 keyboard and controller mapping, checkpoints, RetroAchievements sign-in and updates.
 
-It is built on the [Companion launcher kit](https://github.com/rages4calm/companion-launcher) 0.17.1.
+It is built on the [Companion launcher kit](https://github.com/rages4calm/companion-launcher) 0.20.2.
 The kit draws the pages; this folder says what this game can do.
 
 | Files | Role |

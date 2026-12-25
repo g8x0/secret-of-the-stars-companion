@@ -1,7 +1,7 @@
 """Build the ROM-free Windows Companion from a frozen authored source snapshot.
 
 Requires the .NET 8 SDK on Windows and the Companion launcher kit's packages
-(Companion.Launcher.*, version 0.17.1). The output is a local source compilation,
+(Companion.Launcher.*, version 0.20.2). The output is a local source compilation,
 not a gameplay qualification or a native game distribution.
 """
 from pathlib import Path
