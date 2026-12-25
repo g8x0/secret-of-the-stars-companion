@@ -309,6 +309,7 @@ public static class ProfileService
         if (request.Mode != LaunchMode.Resume && request.SavePath is not null) throw new ArgumentException("A checkpoint is accepted only for explicit Resume.");
         if (request.Mode is LaunchMode.HdMenuPreview or LaunchMode.WidescreenPreview)
             throw new InvalidOperationException("Private scene previews are not part of public setup. Set the optional presentation choices in Display, then start at the title.");
+        if (PhoneGame.Host is null) WriteShownHotkeys(snapshot);
         var rom = PhoneGame.Host?.RomPath ?? PublicSetupService.ReadProfile(snapshot.ProfileDirectory).RomPath;
         var start = new ProcessStartInfo(Path.Combine(snapshot.ProfileDirectory, GameExe))
         {
@@ -339,6 +340,19 @@ public static class ProfileService
             start.ArgumentList.Add("--resume-state"); start.ArgumentList.Add(pending);
         }
         return start;
+    }
+
+    /// <summary>The runtime's own keys for these differ from the ones the launcher shows (F7 loads checkpoint 7, F11 opens the
+    /// checkpoint menu), and Setup's config.ini has none. Write what is shown, so the game does it; existing lines stay.</summary>
+    private static void WriteShownHotkeys(ProfileSnapshot snapshot)
+    {
+        var path = Path.Combine(snapshot.ProfileDirectory, "config.ini");
+        var config = new IniDocument(File.Exists(path) ? File.ReadAllBytes(path) : []); var missing = false;
+        foreach (var name in new[] { "Load", "Save", "Fullscreen", "SaveStateMenu", "Rewind" })
+            if (config.Get("KeyMap", name) is null) { config.Set("KeyMap", name, snapshot.Settings.HotkeyBindings[name].Keyboard); missing = true; }
+        if (!missing) return;
+        var temp = Path.Combine(snapshot.ProfileDirectory, ".companion-" + Guid.NewGuid().ToString("N") + ".tmp");
+        WriteDurable(temp, config.ToBytes()); Replace(temp, path, File.Exists(path));
     }
 
     private static SaveEntry RequireSave(ProfileSnapshot snapshot, string? path)
@@ -412,11 +426,11 @@ public static class ProfileService
     {
         var settings = new GameSettings
         {
-        Fullscreen = Bool(config.Get("Graphics", "Fullscreen"), false), WindowScale = Number(config.Get("Graphics", "WindowScale"), 4),
+        Fullscreen = Bool(config.Get("Graphics", "Fullscreen"), false), WindowScale = Number(config.Get("Graphics", "WindowScale"), 2),
         WindowSize = config.Get("Graphics", "WindowSize") ?? "Auto", DisplayAspect = config.Get("Graphics", "DisplayAspect") ?? "4:3",
         VSync = Bool(config.Get("Graphics", "VSync"), true), Renderer = config.Get("Graphics", "Renderer") ?? DefaultRenderer,
         NoSpriteLimits = Bool(config.Get("Graphics", "NoSpriteLimits"), false), EnableAudio = Bool(config.Get("Sound", "EnableAudio"), true),
-        Volume = Number(config.Get("Sound", "Volume"), 70), EnableGamepad = Bool(config.Get("GamepadMap", "EnableGamepad1"), true),
+        Volume = Number(config.Get("Sound", "Volume"), 100), EnableGamepad = Bool(config.Get("GamepadMap", "EnableGamepad1"), true),
         EnableGamepad2 = Bool(config.Get("GamepadMap", "EnableGamepad2"), false), Deadzone = Number(config.Get("GamepadMap", "GamepadDeadzone"), 3277),
         BattleInfo = Bool(foundation.Get("Enhancements", "BattleInfo", true), true), EnhancedPixels = Bool(foundation.Get("Enhancements", "EnhancedPixels", true), true),
         FastMenus = Bool(foundation.Get("Enhancements", "FastMenus", true), true), Journal = Bool(foundation.Get("Enhancements", "Journal", true), true),

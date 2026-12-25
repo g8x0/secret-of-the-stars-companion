@@ -80,6 +80,9 @@ internal static class PublicSetupTests
             var start = ProfileService.BuildLaunch(snapshot, new(LaunchMode.Play));
             Check("Title-first source launch uses direct executable and structured ROM path", start.FileName == Path.Combine(profile, PublicSetupService.GameExe) && start.WorkingDirectory == profile &&
                 start.ArgumentList.Contains(romPath) && !start.ArgumentList.Contains("--resume-state") && start.Arguments == "");
+            var written = new IniDocument(File.ReadAllBytes(Path.Combine(profile, "config.ini")));
+            Check("Play writes the hotkeys the launcher shows, so F7 is not the game's own load of checkpoint 7", new[] { "Load", "Save", "Fullscreen", "SaveStateMenu", "Rewind" }.All(name =>
+                written.Get("KeyMap", name) == snapshot.Settings.HotkeyBindings[name].Keyboard));
             Check("Source launch strips inherited guest diagnostics", !start.Environment.Keys.Any(k => k.StartsWith("SNESRECOMP_", StringComparison.OrdinalIgnoreCase)));
             var save = Path.Combine(profile, "saves", "save7.sav"); var bytes = Encoding.ASCII.GetBytes("synthetic checkpoint copy test; not executed"); File.WriteAllBytes(save, bytes);
             snapshot = ProfileService.Load(isolated, profile);
