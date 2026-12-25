@@ -10,6 +10,8 @@ public static class ProfileService
 {
     private const string GameName = PublicSetupService.GameName;
     private static readonly string GameExe = PublicSetupService.GameExe;
+    /// <summary>The copy a Resume hands to the game, which deletes it once it is loaded.</summary>
+    internal const string ResumeCopy = "companion-resume.state";
     internal static readonly string DefaultRenderer = OperatingSystem.IsWindows() ? "direct3d11" : "opengl";
     private const string RomHash = "7da4a3cfa5de4bb4722a6e2a42c26aae322b5e668f1645d8c870fb99e6080600";
     private static readonly StringComparer Paths = OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
@@ -331,8 +333,13 @@ public static class ProfileService
         if (request.Mode == LaunchMode.Resume)
         {
             var save = RequireSave(snapshot, request.SavePath);
-            var pending = Path.Combine(snapshot.ProfileDirectory, "companion-resume.state"); RejectReparse(pending);
-            if (File.Exists(pending)) throw new InvalidOperationException("A pending resume copy is preserved. Resolve it before selecting another checkpoint.");
+            var pending = Path.Combine(snapshot.ProfileDirectory, ResumeCopy); RejectReparse(pending);
+            if (File.Exists(pending))
+            {
+                // No game is running, so an earlier Resume failed before it was loaded. Keep it only if no checkpoint has these bytes any more.
+                if (snapshot.Saves.Any(entry => entry.Sha256 == Hash(File.ReadAllBytes(pending)))) File.Delete(pending);
+                else File.Move(pending, Path.Combine(snapshot.ProfileDirectory, "companion-resume-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fffffff", CultureInfo.InvariantCulture) + ".kept"));
+            }
             File.Copy(save.Path, pending, false);
             if (Hash(File.ReadAllBytes(pending)) != save.Sha256 || Hash(File.ReadAllBytes(save.Path)) != save.Sha256)
                 throw new IOException("Checkpoint changed while preparing Resume. Its source and the pending copy are preserved.");

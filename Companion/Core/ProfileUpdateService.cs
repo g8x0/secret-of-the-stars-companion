@@ -31,7 +31,6 @@ public static class ProfileUpdateService
         var targetReceiptHash = PublicSetupService.HashFile(target.ReceiptPath);
         var romPath = PublicSetupService.ValidateRom(oldSource.RomPath);
         var originals = Inventory(previous);
-        if (originals.ContainsKey("companion-resume.state")) throw new InvalidOperationException("A prepared Resume checkpoint is pending. Finish that launch before updating.");
         CheckCompatibility(oldSource, target, originals, previous);
         // Every preflight above is read only. All subsequent writes go to a new
         // folder; a failed transaction is retained there without selection.
@@ -39,7 +38,8 @@ public static class ProfileUpdateService
         Directory.CreateDirectory(profile);
         foreach (var (relative, hash) in originals)
         {
-            if (relative is PublicSetupService.ManifestName or HistoryName || relative == PublicSetupService.GameExe) continue;
+            // A Resume copy still here is from a start that failed; it stays with the old profile.
+            if (relative is PublicSetupService.ManifestName or HistoryName or ProfileService.ResumeCopy || relative == PublicSetupService.GameExe) continue;
             var input = Path.Combine(previous, relative); var output = Path.Combine(profile, relative);
             Directory.CreateDirectory(Path.GetDirectoryName(output)!);
             File.Copy(input, output, false);
@@ -82,7 +82,6 @@ public static class ProfileUpdateService
         using var buildLock = AcquireBuildLock(snapshot.RootDirectory);
         using var selectionLock = PublicSetupService.AcquireSelectionLock(snapshot.RootDirectory);
         var selection = ReadSelection(snapshot.RootDirectory, snapshot.ProfileDirectory);
-        if (File.Exists(Path.Combine(snapshot.ProfileDirectory, "companion-resume.state"))) throw new InvalidOperationException("Finish the pending Resume launch before rolling back.");
         var history = ReadHistory(snapshot.RootDirectory, snapshot.ProfileDirectory);
         var previous = PublicSetupService.RequireInside(history.PreviousProfile, Path.Combine(snapshot.RootDirectory, "local", "companion-public", "profiles"));
         if (PublicSetupService.HashFile(Path.Combine(previous, PublicSetupService.ManifestName)) != history.PreviousManifestSha256)
@@ -186,7 +185,7 @@ public static class ProfileUpdateService
             oldAbi.GetString() is not string abi || abi.Length != 64 || !abi.All(Uri.IsHexDigit) || newAbi.GetString() != abi)
             throw new InvalidOperationException("Changed native executables require matching declared save/checkpoint compatibility. Preserve this profile and use a fresh adoption when legacy receipt metadata is missing.");
         var supported = newSchema.GetProperty("reads").EnumerateArray().Select(v => v.GetInt32()).ToHashSet();
-        foreach (var relative in files.Keys.Where(f => Path.GetExtension(f).Equals(".sav", StringComparison.OrdinalIgnoreCase) || Path.GetExtension(f).Equals(".state", StringComparison.OrdinalIgnoreCase)))
+        foreach (var relative in files.Keys.Where(f => f != ProfileService.ResumeCopy).Where(f => Path.GetExtension(f).Equals(".sav", StringComparison.OrdinalIgnoreCase) || Path.GetExtension(f).Equals(".state", StringComparison.OrdinalIgnoreCase)))
         {
             var bytes = File.ReadAllBytes(Path.Combine(profile, relative));
             var schemas = new List<int>();

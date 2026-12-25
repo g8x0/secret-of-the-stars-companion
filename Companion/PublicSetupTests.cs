@@ -86,8 +86,11 @@ internal static class PublicSetupTests
             var resume = ProfileService.BuildLaunch(snapshot, new(LaunchMode.Resume, save)); var pending = Path.Combine(profile, "companion-resume.state");
             Check("Resume prepares selected copy and keeps source bytes", resume.ArgumentList.Contains("--resume-state") && resume.ArgumentList.Contains(pending) &&
                 File.ReadAllBytes(save).AsSpan().SequenceEqual(bytes) && File.ReadAllBytes(pending).AsSpan().SequenceEqual(bytes));
-            Refused("Pending resume conflict is preserved", () => ProfileService.BuildLaunch(snapshot, new(LaunchMode.Resume, save)));
-            Check("Pending refusal preserves both checkpoint copies", File.ReadAllBytes(pending).AsSpan().SequenceEqual(bytes) && File.ReadAllBytes(save).AsSpan().SequenceEqual(bytes));
+            ProfileService.BuildLaunch(snapshot, new(LaunchMode.Resume, save));
+            Check("A copy left by a failed Resume does not stop the next one", File.ReadAllBytes(pending).AsSpan().SequenceEqual(bytes) && File.ReadAllBytes(save).AsSpan().SequenceEqual(bytes));
+            File.WriteAllBytes(pending, [1, 2, 3]); ProfileService.BuildLaunch(snapshot, new(LaunchMode.Resume, save));
+            Check("A left copy that no checkpoint has any more is kept", File.ReadAllBytes(pending).AsSpan().SequenceEqual(bytes) &&
+                File.ReadAllBytes(Directory.GetFiles(profile, "companion-resume-*.kept").Single()).AsSpan().SequenceEqual(new byte[] { 1, 2, 3 }));
             File.Delete(pending); File.AppendAllText(save, " changed");
             Refused("Stale selected checkpoint refuses resume", () => ProfileService.BuildLaunch(snapshot, new(LaunchMode.Resume, save)));
             // Exercise async failure/cancellation using an authored disposable

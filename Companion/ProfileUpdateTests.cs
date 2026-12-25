@@ -73,8 +73,10 @@ internal static class ProfileUpdateTests
         using (var selectLock = PublicSetupService.AcquireSelectionLock(isolated))
             Refused("Concurrent profile selection refuses update", () => ProfileUpdateService.UpdateCore(source, receipt, () => false));
         var pending = Path.Combine(profile, "companion-resume.state"); File.WriteAllBytes(pending, [1, 2, 3]);
-        Refused("Prepared Resume checkpoint refuses update without consuming it", () => ProfileUpdateService.UpdateCore(ProfileService.Load(isolated, profile), receipt, () => false));
-        Check("Pending Resume bytes preserved", File.ReadAllBytes(pending).AsSpan().SequenceEqual(new byte[] { 1, 2, 3 })); File.Delete(pending);
+        var besidePending = ProfileUpdateService.UpdateCore(ProfileService.Load(isolated, profile), receipt, () => false);
+        Check("A copy left by a failed Resume does not stop an update and stays with the old profile", !File.Exists(Path.Combine(besidePending, "companion-resume.state")) &&
+            File.Exists(Path.Combine(besidePending, "saves", "save.srm")) && File.ReadAllBytes(pending).AsSpan().SequenceEqual(new byte[] { 1, 2, 3 }));
+        File.Delete(pending); File.WriteAllBytes(selector, originalSelection);
         File.AppendAllText(config, "changed after load");
         Refused("Stale settings refuse update", () => ProfileUpdateService.UpdateCore(source, receipt, () => false));
         File.WriteAllBytes(config, source.Files[config].Bytes);
@@ -115,8 +117,9 @@ internal static class ProfileUpdateTests
         var nextSnapshot = ProfileService.Load(isolated, next);
         Refused("Busy game refuses rollback", () => ProfileUpdateService.RollbackCore(nextSnapshot, () => true));
         var nextPending = Path.Combine(next, "companion-resume.state"); File.WriteAllBytes(nextPending, [4, 5, 6]);
-        Refused("Prepared Resume checkpoint refuses rollback without consuming it", () => ProfileUpdateService.RollbackCore(nextSnapshot, () => false));
-        Check("Rollback pending checkpoint refusal preserves bytes", File.ReadAllBytes(nextPending).AsSpan().SequenceEqual(new byte[] { 4, 5, 6 })); File.Delete(nextPending);
+        var nextSelection = File.ReadAllBytes(selector);
+        Check("A copy left by a failed Resume does not stop a rollback", ProfileUpdateService.RollbackCore(nextSnapshot, () => false) == profile); File.WriteAllBytes(selector, nextSelection);
+        Check("Rollback preserves the left copy", File.ReadAllBytes(nextPending).AsSpan().SequenceEqual(new byte[] { 4, 5, 6 })); File.Delete(nextPending);
         var historyPath = Path.Combine(next, "update-history.json"); var historyBytes = File.ReadAllBytes(historyPath); File.AppendAllText(historyPath, "\n");
         Refused("Modified transaction history refuses rollback", () => ProfileUpdateService.RollbackCore(nextSnapshot, () => false)); File.WriteAllBytes(historyPath, historyBytes);
         var previousManifest = Path.Combine(profile, PublicSetupService.ManifestName); var manifestBytes = File.ReadAllBytes(previousManifest); File.AppendAllText(previousManifest, "\n");
