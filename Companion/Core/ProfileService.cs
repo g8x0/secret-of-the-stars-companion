@@ -325,7 +325,7 @@ public static class ProfileService
         }
         if (request.Mode == LaunchMode.OriginalView)
         {
-            foreach (var enhancement in new[] { "BATTLE_INFO", "ENHANCED_PIXELS", "WIDE", "WIDE_ACTORS", "FAST_MENUS", "JOURNAL", "NAVIGATION_MAP", "NAVIGATION_MAP_OBJECTIVE", "NATIVE_CLEAR", "NATIVE_COLUMNS", "HD_MENU_FRAMES" })
+            foreach (var enhancement in new[] { "BATTLE_INFO", "ENHANCED_PIXELS", "WIDE", "WIDE_ACTORS", "FAST_MENUS", "JOURNAL", "NAVIGATION_MAP", "NAVIGATION_MAP_OBJECTIVE", "NATIVE_CLEAR", "NATIVE_COLUMNS", "HD_MENU_FRAMES", "STARTING_SHOP_DISCOUNT" })
                 start.Environment["SNESRECOMP_FOUNDATION_" + enhancement] = "0";
             foreach (var modifier in new[] { "XP_PERCENT", "GOLD_PERCENT", "MOVEMENT_PERCENT", "ENCOUNTER_PERCENT" }) start.Environment["SNESRECOMP_FOUNDATION_" + modifier] = "100";
         }
@@ -445,6 +445,7 @@ public static class ProfileService
         GoldMultiplierPercent = Number(foundation.Get("Enhancements", "GoldMultiplierPercent", true), 100),
         RandomEncounterPercent = Number(foundation.Get("Enhancements", "RandomEncounterPercent", true), 100),
         MovementSpeedPercent = Number(foundation.Get("Enhancements", "MovementSpeedPercent", true), 200),
+        StartingShopDiscount = Bool(foundation.Get("Enhancements", "StartingShopDiscount", true), true),
         FastForwardToggle = Bool(foundation.Get("Enhancements", "FastForwardToggle", true), false),
         LegacyControllerGestures = Bool(foundation.Get("Enhancements", "LegacyControllerGestures", true), true),
         HotkeyBindings = HotkeyCatalog.CreateBindings(), GameplayKeys = HotkeyCatalog.CreateGameplayKeys()
@@ -491,6 +492,7 @@ public static class ProfileService
             [("foundation.ini", "Enhancements", "GoldMultiplierPercent")] = N(settings.GoldMultiplierPercent),
             [("foundation.ini", "Enhancements", "RandomEncounterPercent")] = N(settings.RandomEncounterPercent),
             [("foundation.ini", "Enhancements", "MovementSpeedPercent")] = N(settings.MovementSpeedPercent),
+            [("foundation.ini", "Enhancements", "StartingShopDiscount")] = B(settings.StartingShopDiscount),
             [("foundation.ini", "Enhancements", "FastForwardToggle")] = B(settings.FastForwardToggle),
             [("foundation.ini", "Enhancements", "LegacyControllerGestures")] = B(settings.LegacyControllerGestures)
         };

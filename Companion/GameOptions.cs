@@ -13,7 +13,7 @@ internal static class GameOptions
     public const string RomPath = "rom.path", View = "play.view", ResumeFrom = "play.resume";
     public const string Fullscreen = "display.fullscreen", WindowSize = "display.window_size", WindowScale = "display.window_scale",
         VSync = "display.vsync", Renderer = "display.renderer", Aspect = "display.aspect", EnhancedPixels = "display.enhanced_pixels", Widescreen = "display.widescreen";
-    public const string RetroAchievements = "retroachievements.enabled";
+    public const string RetroAchievements = "retroachievements.enabled", ShopDiscount = "enhance.shop_discount";
     public const string GameSection = "Game", KeyboardSection = "Keyboard", HotkeySection = "Hotkeys", SlotSection = "Save slots";
     public static readonly string[] LauncherIds = [RomPath, View, ResumeFrom];
 
@@ -61,6 +61,7 @@ internal static class GameOptions
         const string more = "Enhancements";
         Number("enhance.xp", more, "Experience rate (%)", 100, 100, 1000, "100% is the original reward; 200% gives twice the experience earned in battle.", s => s.XpMultiplierPercent, (s, v) => s.XpMultiplierPercent = v);
         Number("enhance.gold", more, "Gold rate (%)", 100, 100, 1000, "Changes gold earned in battle. Shop prices and gold you already have stay the same.", s => s.GoldMultiplierPercent, (s, v) => s.GoldMultiplierPercent = v);
+        Switch(ShopDiscount, more, "Starting shop discount", true, "Halves the price of seven items in the first two shops. RetroAchievements stays off while this is on.", s => s.StartingShopDiscount, (s, v) => s.StartingShopDiscount = v);
         Number("enhance.encounters", more, "Random encounter rate (%)", 100, 0, 100, "Lower values mean fewer random battles; 0% turns them off. Story battles stay.", s => s.RandomEncounterPercent, (s, v) => s.RandomEncounterPercent = v);
         Number("enhance.movement", more, "Movement boost (%)", 200, 100, 300, "How fast you travel while holding the movement boost button. 200% is twice the normal speed.", s => s.MovementSpeedPercent, (s, v) => s.MovementSpeedPercent = v);
         Switch("enhance.fast_menus", more, "Faster field menus", true, "Shortens menu slides while keeping gameplay timing intact.", s => s.FastMenus, (s, v) => s.FastMenus = v);

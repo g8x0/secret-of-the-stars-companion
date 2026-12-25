@@ -516,6 +516,10 @@ public sealed class GameAdapter : JsonGameAdapterBase, IRetroAchievementsGame, I
         if (Percent("enhance.xp") != 100) reasons.Add("the experience rate");
         if (Percent("enhance.gold") != 100) reasons.Add("the gold rate");
         if (Percent("enhance.encounters") != 100) reasons.Add("the random encounter rate");
+        // The game itself refuses achievements while the discount is on, and it is on unless the player turns it off.
+        if (values.TryGetValue(GameOptions.ShopDiscount, out var discount) && discount.ValueKind == JsonValueKind.True)
+            return "Achievements are off while the starting shop discount is on" + (reasons.Count == 0 ? "" : ", or while " + string.Join(" and ", reasons) + (reasons.Count == 1 ? " is" : " are") + " not 100%")
+                + ". Change it under Enhancements to earn them.";
         return reasons.Count == 0 ? null : "Achievements are off while " + string.Join(" and ", reasons) + (reasons.Count == 1 ? " is" : " are") + " not 100%. Set it back under Enhancements to earn them.";
     }
 

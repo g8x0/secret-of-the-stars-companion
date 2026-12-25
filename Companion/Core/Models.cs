@@ -31,6 +31,7 @@ public sealed record GameSettings
     public int GoldMultiplierPercent { get; set; } = 100;
     public int RandomEncounterPercent { get; set; } = 100;
     public int MovementSpeedPercent { get; set; } = 200;
+    public bool StartingShopDiscount { get; set; } = true;
     public bool FastForwardToggle { get; set; }
     public bool LegacyControllerGestures { get; set; } = true;
     public Dictionary<string, HotkeyBinding> HotkeyBindings { get; set; } = HotkeyCatalog.CreateBindings();

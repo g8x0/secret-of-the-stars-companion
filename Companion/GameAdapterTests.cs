@@ -102,6 +102,7 @@ internal static class GameAdapterTests
         check(Refused(() => adapter.BuildLaunchPlan(GameAdapter.Original, values, true)), "An empty checkpoint slot is refused.");
         check(adapter.BlockedReason(GameAdapter.Original, new Dictionary<string, JsonElement> { ["enhance.xp"] = OptionValue.From(200) }) is not null &&
             adapter.BlockedReason(GameAdapter.Original, new Dictionary<string, JsonElement> { ["enhance.xp"] = OptionValue.From(100) }) is null, "Achievements say when a reward rate turns them off.");
+        check(adapter.BlockedReason(GameAdapter.Original, new Dictionary<string, JsonElement> { [GameOptions.ShopDiscount] = OptionValue.From(true) }) is not null, "Achievements say that the starting shop discount turns them off.");
 
         PhoneApp(Path.Combine(Path.GetDirectoryName(profile)!, "phone"), File.Exists(Path.Combine(root, "local", "inputs", "clean-usa.sfc")) ? Path.Combine(root, "local", "inputs", "clean-usa.sfc") : null, check);
 
